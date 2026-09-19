@@ -1,22 +1,28 @@
 "use client";
 
 import { Button } from "@heroui/react";
+import Link from "next/link";
 
 export default function Navbar() {
   return (
     <div className="fixed inset-x-0 top-6 z-50 flex justify-center px-4 sm:px-6">
       <nav className="group flex w-full max-w-sm items-center gap-2 rounded-full border border-white/10 bg-white/10 px-4 py-2 shadow-lg shadow-black/20 backdrop-blur-xl transition-[max-width] duration-500 ease-out hover:max-w-120 sm:gap-3 lg:px-6 lg:py-3">
-        <span className="shrink-0 text-sm font-semibold text-white lg:text-base">
-          Trackly
-        </span>
+        <Link
+          href={"/"}
+          className="shrink-0 text-sm font-semibold text-white lg:text-base"
+        >
+          JTracker
+        </Link>
 
         {/* This spacer pushes the button to the right by default; on hover, transform slides it toward the middle */}
         <div className="flex flex-1 justify-end">
-          <Button
-            className="rounded-full bg-white px-4 text-sm font-medium text-black transition-transform duration-500 ease-out group-hover:-translate-x-32.5 lg:px-6 lg:text-base lg:group-hover:-translate-x-26.25"
-          >
-            Dashboard
-          </Button>
+          <div className="flex flex-1 justify-end">
+            <Link href={"/dashboard/home"}>
+              <Button className="rounded-full bg-white px-4 text-sm font-medium text-black transition-transform duration-500 ease-out md:group-hover:-translate-x-32.5 lg:px-6 lg:text-base lg:group-hover:-translate-x-26.25">
+                Dashboard
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {/* Theme toggle — always visible on small screens; on md+ it hides until the capsule expands on hover */}
