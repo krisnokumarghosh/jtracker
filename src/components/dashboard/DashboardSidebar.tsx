@@ -1,87 +1,50 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Avatar } from "@heroui/react";
 import gsap from "gsap";
 import { authClient } from "@/lib/auth-client";
+import {
+  ArrowRightFromSquare,
+  BriefcaseFill,
+  Calendar,
+  CommentFill,
+  HouseFill,
+  Plus,
+} from "@gravity-ui/icons";
+import { NewApplicationModal } from "./NewApplicationModal";
 
 /* ------------------------------------------------------------------ */
 /* Config: ekhane tomar route ar brand name change koro                */
 /* ------------------------------------------------------------------ */
 
 const BRAND_NAME = "JTracker";
-const NEW_APPLICATION_HREF = "/dashboard/applications/new";
 
 /* ------------------------------------------------------------------ */
 /* Icons (extra package lagbe na)                                      */
 /* ------------------------------------------------------------------ */
 
-function Icon({
-  children,
-  className = "h-4.5 w-4.5",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      {children}
-    </svg>
-  );
-}
-
 const HomeIcon = ({ className }: { className?: string }) => (
-  <Icon className={className}>
-    <path d="M3 10.5 12 3l9 7.5" />
-    <path d="M5 9.5V21h14V9.5" />
-  </Icon>
+  <HouseFill className={className} />
 );
 
 const BriefcaseIcon = ({ className }: { className?: string }) => (
-  <Icon className={className}>
-    <rect x="3" y="7" width="18" height="13" rx="2" />
-    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-    <path d="M3 13h18" />
-  </Icon>
+  <BriefcaseFill className={className} />
 );
 
 const ChatIcon = ({ className }: { className?: string }) => (
-  <Icon className={className}>
-    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
-  </Icon>
+  <CommentFill className={className} />
 );
 
 const CalendarIcon = ({ className }: { className?: string }) => (
-  <Icon className={className}>
-    <rect x="3" y="5" width="18" height="16" rx="2" />
-    <path d="M3 10h18M8 3v4M16 3v4" />
-  </Icon>
+  <Calendar className={className} />
 );
 
-const PlusIcon = () => (
-  <Icon>
-    <path d="M12 5v14M5 12h14" />
-  </Icon>
-);
+const PlusIcon = () => <Plus />;
 
-const LogoutIcon = () => (
-  <Icon>
-    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-    <path d="M16 17l5-5-5-5M21 12H9" />
-  </Icon>
-);
+const LogoutIcon = () => <ArrowRightFromSquare />;
 
 /* ------------------------------------------------------------------ */
 /* Nav                                                                 */
@@ -89,7 +52,11 @@ const LogoutIcon = () => (
 
 const NAV_ITEMS = [
   { label: "Home", href: "/dashboard/home", icon: HomeIcon },
-  { label: "Applications", href: "/dashboard/applications", icon: BriefcaseIcon },
+  {
+    label: "Applications",
+    href: "/dashboard/applications",
+    icon: BriefcaseIcon,
+  },
   { label: "Interviews", href: "/dashboard/interviews", icon: ChatIcon },
   { label: "Calendar", href: "/dashboard/calendar", icon: CalendarIcon },
 ];
@@ -127,9 +94,36 @@ function BarsIcon({ size, className }: { size: number; className?: string }) {
       aria-hidden="true"
       className={`shrink-0 overflow-visible ${className ?? ""}`}
     >
-      <line className="um-bar-top" x1="2" y1="5" x2="14" y2="5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      <line className="um-bar-mid" x1="2" y1="8" x2="14" y2="8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      <line className="um-bar-bot" x1="2" y1="11" x2="14" y2="11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <line
+        className="um-bar-top"
+        x1="2"
+        y1="5"
+        x2="14"
+        y2="5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <line
+        className="um-bar-mid"
+        x1="2"
+        y1="8"
+        x2="14"
+        y2="8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <line
+        className="um-bar-bot"
+        x1="2"
+        y1="11"
+        x2="14"
+        y2="11"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -172,11 +166,35 @@ function UserMenu({ user, variant, links = [] }: UserMenuProps) {
 
       timeline
         // icon: 3 bar -> X
-        .to(".um-bar-mid", { opacity: 0, duration: 0.15, ease: "power2.in", easeReverse: true }, 0)
-        .to(".um-bar-top", { attr: { x1: 3, y1: 3, x2: 13, y2: 13 }, duration: 0.28, ease: "power3.inOut" }, 0)
-        .to(".um-bar-bot", { attr: { x1: 13, y1: 3, x2: 3, y2: 13 }, duration: 0.28, ease: "power3.inOut" }, 0)
+        .to(
+          ".um-bar-mid",
+          { opacity: 0, duration: 0.15, ease: "power2.in", easeReverse: true },
+          0,
+        )
+        .to(
+          ".um-bar-top",
+          {
+            attr: { x1: 3, y1: 3, x2: 13, y2: 13 },
+            duration: 0.28,
+            ease: "power3.inOut",
+          },
+          0,
+        )
+        .to(
+          ".um-bar-bot",
+          {
+            attr: { x1: 13, y1: 3, x2: 3, y2: 13 },
+            duration: 0.28,
+            ease: "power3.inOut",
+          },
+          0,
+        )
         // backdrop
-        .to(".um-backdrop", { opacity: 1, duration: 0.3, ease: "power2.out" }, 0)
+        .to(
+          ".um-backdrop",
+          { opacity: 1, duration: 0.3, ease: "power2.out" },
+          0,
+        )
         // panel: bouncy in, smooth out
         .from(
           ".um-panel",
@@ -194,7 +212,14 @@ function UserMenu({ user, variant, links = [] }: UserMenuProps) {
         // items: stagger
         .from(
           ".um-item",
-          { opacity: 0, y: 6, duration: 0.32, ease: "power2.out", easeReverse: true, stagger: 0.05 },
+          {
+            opacity: 0,
+            y: 6,
+            duration: 0.32,
+            ease: "power2.out",
+            easeReverse: true,
+            stagger: 0.05,
+          },
           0.22,
         );
 
@@ -209,7 +234,9 @@ function UserMenu({ user, variant, links = [] }: UserMenuProps) {
     if (!t) return;
 
     // reduced motion: animation ta prai instant kore dey
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     t.timeScale(reduced ? 50 : 1);
 
     if (open) t.reverse();
@@ -251,7 +278,7 @@ function UserMenu({ user, variant, links = [] }: UserMenuProps) {
     "um-item flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm transition-colors";
 
   const avatar = (
-    <Avatar size="sm" >
+    <Avatar size="sm">
       <Avatar.Fallback className=" text-black">
         {getInitials(displayName)}
       </Avatar.Fallback>
@@ -297,6 +324,8 @@ function UserMenu({ user, variant, links = [] }: UserMenuProps) {
                 </Link>
               );
             })}
+
+            <NewApplicationModal />
 
             {/* email */}
             <div className={`${itemBase} flex-col items-start gap-0.5`}>
@@ -383,13 +412,7 @@ export function DashboardSidebar({ user }: { user: SidebarUser }) {
         </Link>
 
         {/* new application */}
-        <Link
-          href={NEW_APPLICATION_HREF}
-          className="mt-6 flex h-10 items-center justify-center gap-2 rounded-xl bg-white text-sm font-medium text-[#141414] transition-colors hover:bg-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414]"
-        >
-          <PlusIcon />
-          New application
-        </Link>
+        <NewApplicationModal />
 
         {/* nav */}
         <nav aria-label="Dashboard" className="mt-6 flex flex-col gap-1">
@@ -401,7 +424,7 @@ export function DashboardSidebar({ user }: { user: SidebarUser }) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
                   active
                     ? "bg-white/10 text-white"
                     : "text-zinc-400 hover:bg-white/5 hover:text-white"
