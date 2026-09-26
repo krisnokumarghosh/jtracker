@@ -39,6 +39,7 @@ export async function POST(req: Request) {
 
   // 2. Body porho (Express er req.body). Vul JSON hole null hoye jabe
   const body = await req.json().catch(() => null);
+  console.log(body)
 
   // 3. Validation: company ar position lagbei, ar text hote hobe
   if (
@@ -53,21 +54,21 @@ export async function POST(req: Request) {
 
   // 4. Body theke shudhu ja dorkar sheta nichhi.
   //    (puro body sorasori save korle keu userId ba onno kichu fake pathate pare)
-  const newApplication = {
-    userId: user.id, // body theke na, login session theke
-    company: body.company.trim(),
-    position: body.position.trim(),
-    status: typeof body.status === "string" ? body.status : "applied",
-    notes: typeof body.notes === "string" ? body.notes : "",
-    createdAt: new Date(),
-  };
+  // const newApplication = {
+  //   userId: user.id, // body theke na, login session theke
+  //   company: body.company.trim(),
+  //   position: body.position.trim(),
+  //   status: typeof body.status === "string" ? body.status : "applied",
+  //   notes: typeof body.notes === "string" ? body.notes : "",
+  //   createdAt: new Date(),
+  // };
 
   // 5. MongoDB te save koro
-  const result = await applications.insertOne(newApplication);
+  const result = await applications.insertOne(body);
 
   // 6. Save howa data ta 201 (Created) diye ferot dao
   return NextResponse.json(
-    { application: { _id: result.insertedId, ...newApplication } },
+    { application: { _id: result.insertedId, ...body } },
     { status: 201 },
   );
 }

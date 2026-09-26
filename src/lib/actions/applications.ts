@@ -8,7 +8,7 @@ import {
 
 export const createApplication = async (data: AddApplicationPayload) => {
   return serverMutation<AddApplicationResponse>(
-    "/api/application",
+    "/api/applications",
     data,
     "POST",
   );

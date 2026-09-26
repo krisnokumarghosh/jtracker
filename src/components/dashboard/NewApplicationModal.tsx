@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import type React from "react";
 import { useRouter } from "next/navigation";
 import {
+  Button,
   Calendar,
   DateField,
   DatePicker,
@@ -24,6 +25,7 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { AddApplicationPayload } from "@/lib/dataInterfase/application";
 import { createApplication } from "@/lib/actions/applications";
+import { createPortal } from "react-dom";
 
 /* ------------------------------------------------------------------ */
 /* Dropdown option lists                                               */
@@ -55,7 +57,7 @@ const labelClass = "text-xs font-medium text-zinc-400";
 const inputClass =
   "rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none focus:ring-white";
 const triggerClass =
-  "flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none focus:ring-none"
+  "flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none focus:ring-none";
 const popoverClass =
   "rounded-xl border border-white/10 bg-[#1c1c1c] p-1 text-sm text-white shadow-2xl";
 const itemClass =
@@ -291,6 +293,7 @@ export function NewApplicationModal() {
 
   async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
+    console.log("SUBMIT FIRED");
     setSubmitted(true);
     setErrorMessage("");
 
@@ -328,6 +331,7 @@ export function NewApplicationModal() {
       additionalNote: additionalNote.trim(),
     };
 
+    console.log(payload);
     const result = await createApplication(payload);
 
     if (!result?.acknowledged) {
@@ -348,15 +352,16 @@ export function NewApplicationModal() {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="mt-6 flex h-10 items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-[#141414] transition-colors hover:bg-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414]"
+        className="w-full mt-3 md:mt-6 flex h-10 items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-[#141414] transition-colors hover:bg-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414]"
       >
         <PlusIcon />
         New application
       </button>
 
-      {isOpen && (
-        <div className="fixed inset-0 z-1000">
-          <style>{`
+      {isOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-1000">
+            <style>{`
             @keyframes modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
             @keyframes modal-sheet-in {
               from { opacity: 0; transform: translateY(100%); }
@@ -382,205 +387,206 @@ export function NewApplicationModal() {
             }
           `}</style>
 
-          {/* backdrop */}
-          <div
-            aria-hidden="true"
-            onClick={closeModal}
-            className="app-modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm"
-          />
-
-          {/* mobile: niche theke sheet, desktop: center-e card */}
-          <div className="relative flex h-full items-end justify-center sm:items-center sm:p-4">
+            {/* backdrop */}
             <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="New application"
-              className="app-modal-sheet flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#141414] text-white shadow-2xl sm:max-h-[85vh] sm:max-w-2xl sm:rounded-2xl"
-            >
-              {/* header */}
-              <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
-                <div>
-                  <h2 className="text-lg font-semibold">New application</h2>
-                  <p className="mt-0.5 text-sm text-zinc-400">
-                    Track a job you have applied to.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  aria-label="Close"
-                  className="shrink-0 rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
-                >
-                  <CloseIcon />
-                </button>
-              </div>
+              aria-hidden="true"
+              onClick={closeModal}
+              className="app-modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm"
+            />
 
-              {/* body: shudhu ei part scroll hoy */}
-              <div className="app-modal-scroll flex-1 overflow-y-auto px-5 py-4 sm:px-6">
-                <form
-                  id={formId}
-                  onSubmit={handleSubmit}
-                  className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-                >
-                  <TextInput
-                    label="Company"
-                    isRequired
-                    value={companyName}
-                    onChange={setCompanyName}
-                    placeholder="Google"
-                  />
-
-                  <TextInput
-                    label="Position"
-                    value={position}
-                    onChange={setPosition}
-                    placeholder="Frontend Developer"
-                  />
-
+            {/* mobile: niche theke sheet, desktop: center-e card */}
+            <div className="relative flex h-full items-end justify-center sm:items-center sm:p-4">
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="New application"
+                className="app-modal-sheet flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#141414] text-white shadow-2xl sm:max-h-[85vh] sm:max-w-2xl sm:rounded-2xl"
+              >
+                {/* header */}
+                <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
                   <div>
-                    <DateInput
-                      label="Date applied"
+                    <h2 className="text-lg font-semibold">New application</h2>
+                    <p className="mt-0.5 text-sm text-zinc-400">
+                      Track a job you have applied to.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={closeModal}
+                    aria-label="Close"
+                    className="shrink-0 rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+                  >
+                    <CloseIcon />
+                  </button>
+                </div>
+
+                {/* body: shudhu ei part scroll hoy */}
+                <div className="app-modal-scroll flex-1 overflow-y-auto px-5 py-4 sm:px-6">
+                  <form
+                    id={formId}
+                    onSubmit={handleSubmit}
+                    className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+                  >
+                    <TextInput
+                      label="Company"
                       isRequired
-                      value={dateApplied}
-                      onChange={setDateApplied}
+                      value={companyName}
+                      onChange={setCompanyName}
+                      placeholder="Google"
                     />
-                    {submitted && !dateApplied && (
-                      <p className={`${errorClass} mt-1`}>
-                        Date applied is required
-                      </p>
-                    )}
-                  </div>
 
-                  <DropdownField
-                    label="Status"
-                    placeholder="Select status"
-                    options={STATUS_OPTIONS}
-                    value={status}
-                    onChange={setStatus}
-                  />
-
-                  <div className="sm:col-span-2">
                     <TextInput
-                      label="Job URL"
-                      isRequired
-                      type="url"
-                      value={jobUrl}
-                      onChange={setJobUrl}
-                      placeholder="https://company.com/careers/123"
+                      label="Position"
+                      value={position}
+                      onChange={setPosition}
+                      placeholder="Frontend Developer"
                     />
-                  </div>
 
-                  <div className="sm:col-span-2">
-                    <TextInput
-                      label="Applied via"
-                      value={engagementWay}
-                      onChange={setEngagementWay}
-                      placeholder="LinkedIn, Wellfound, referral..."
-                    />
-                  </div>
-
-                  <DropdownField
-                    label="Job nature"
-                    placeholder="Select nature"
-                    options={JOB_NATURE_OPTIONS}
-                    value={jobNature}
-                    onChange={setJobNature}
-                  />
-
-                  <DropdownField
-                    label="Job type"
-                    placeholder="Select type"
-                    options={JOB_TYPE_OPTIONS}
-                    value={jobType}
-                    onChange={setJobType}
-                  />
-
-                  <div className="sm:col-span-2">
-                    <TextInput
-                      label="Location"
-                      value={location}
-                      onChange={setLocation}
-                      placeholder="Dhaka, Bangladesh"
-                    />
-                  </div>
-
-                  <TextInput
-                    label="Min salary"
-                    type="number"
-                    value={minSalary}
-                    onChange={setMinSalary}
-                    placeholder="40000"
-                  />
-
-                  <TextInput
-                    label="Max salary"
-                    type="number"
-                    value={maxSalary}
-                    onChange={setMaxSalary}
-                    placeholder="60000"
-                  />
-
-                  <DropdownField
-                    label="Currency"
-                    placeholder="Select currency"
-                    options={CURRENCY_OPTIONS}
-                    value={currency}
-                    onChange={setCurrency}
-                  />
-
-                  <DateInput
-                    label="Follow-up date"
-                    value={additionalDate}
-                    onChange={setAdditionalDate}
-                    minValue={dateApplied ?? undefined}
-                  />
-
-                  <div className="sm:col-span-2">
-                    <TextField
-                      value={additionalNote}
-                      onChange={setAdditionalNote}
-                      className="flex flex-col gap-1.5"
-                    >
-                      <Label className={labelClass}>Extra info / notes</Label>
-                      <TextArea
-                        rows={3}
-                        placeholder="Referral, recruiter contact, interview prep..."
-                        className={inputClass}
+                    <div>
+                      <DateInput
+                        label="Date applied"
+                        isRequired
+                        value={dateApplied}
+                        onChange={setDateApplied}
                       />
-                    </TextField>
-                  </div>
-                </form>
+                      {submitted && !dateApplied && (
+                        <p className={`${errorClass} mt-1`}>
+                          Date applied is required
+                        </p>
+                      )}
+                    </div>
 
-                {errorMessage && (
-                  <p className="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400">
-                    {errorMessage}
-                  </p>
-                )}
-              </div>
+                    <DropdownField
+                      label="Status"
+                      placeholder="Select status"
+                      options={STATUS_OPTIONS}
+                      value={status}
+                      onChange={setStatus}
+                    />
 
-              {/* footer */}
-              <div className="flex shrink-0 justify-end gap-2 border-t border-white/10 px-5 py-4 sm:px-6">
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="rounded-xl px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-white/5"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  form={formId}
-                  disabled={saving}
-                  className="flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#141414] hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-70"
-                >
-                  {saving && <Spinner />}
-                  {saving ? "Saving..." : "Save application"}
-                </button>
+                    <div className="sm:col-span-2">
+                      <TextInput
+                        label="Job URL"
+                        isRequired
+                        type="url"
+                        value={jobUrl}
+                        onChange={setJobUrl}
+                        placeholder="https://company.com/careers/123"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <TextInput
+                        label="Applied via"
+                        value={engagementWay}
+                        onChange={setEngagementWay}
+                        placeholder="LinkedIn, Wellfound, referral..."
+                      />
+                    </div>
+
+                    <DropdownField
+                      label="Job nature"
+                      placeholder="Select nature"
+                      options={JOB_NATURE_OPTIONS}
+                      value={jobNature}
+                      onChange={setJobNature}
+                    />
+
+                    <DropdownField
+                      label="Job type"
+                      placeholder="Select type"
+                      options={JOB_TYPE_OPTIONS}
+                      value={jobType}
+                      onChange={setJobType}
+                    />
+
+                    <div className="sm:col-span-2">
+                      <TextInput
+                        label="Location"
+                        value={location}
+                        onChange={setLocation}
+                        placeholder="Dhaka, Bangladesh"
+                      />
+                    </div>
+
+                    <TextInput
+                      label="Min salary"
+                      type="number"
+                      value={minSalary}
+                      onChange={setMinSalary}
+                      placeholder="40000"
+                    />
+
+                    <TextInput
+                      label="Max salary"
+                      type="number"
+                      value={maxSalary}
+                      onChange={setMaxSalary}
+                      placeholder="60000"
+                    />
+
+                    <DropdownField
+                      label="Currency"
+                      placeholder="Select currency"
+                      options={CURRENCY_OPTIONS}
+                      value={currency}
+                      onChange={setCurrency}
+                    />
+
+                    <DateInput
+                      label="Follow-up date"
+                      value={additionalDate}
+                      onChange={setAdditionalDate}
+                      minValue={dateApplied ?? undefined}
+                    />
+
+                    <div className="sm:col-span-2">
+                      <TextField
+                        value={additionalNote}
+                        onChange={setAdditionalNote}
+                        className="flex flex-col gap-1.5"
+                      >
+                        <Label className={labelClass}>Extra info / notes</Label>
+                        <TextArea
+                          rows={3}
+                          placeholder="Referral, recruiter contact, interview prep..."
+                          className={inputClass}
+                        />
+                      </TextField>
+                    </div>
+                  </form>
+
+                  {errorMessage && (
+                    <p className="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400">
+                      {errorMessage}
+                    </p>
+                  )}
+                </div>
+
+                {/* footer */}
+                <div className="flex shrink-0 justify-end gap-2 border-t border-white/10 px-5 py-4 sm:px-6">
+                  <button
+                    type="button"
+                    onClick={closeModal}
+                    className="rounded-xl px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-white/5"
+                  >
+                    Cancel
+                  </button>
+                  <Button
+                    type="submit"
+                    form={formId}
+                    isDisabled={saving}
+                    className="flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#141414] hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-70"
+                  >
+                    {saving && <Spinner />}
+                    {saving ? "Saving..." : "Save application"}
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
@@ -597,7 +603,7 @@ function PlusIcon() {
       stroke="currentColor"
       strokeWidth={1.75}
       strokeLinecap="round"
-      className="h-[18px] w-[18px]"
+      className="h-4.5 w-4.5"
       aria-hidden="true"
     >
       <path d="M12 5v14M5 12h14" />
@@ -613,7 +619,7 @@ function CloseIcon() {
       stroke="currentColor"
       strokeWidth={1.75}
       strokeLinecap="round"
-      className="h-[18px] w-[18px]"
+      className="h-4.5 w-4.5"
       aria-hidden="true"
     >
       <path d="M6 6l12 12M18 6L6 18" />

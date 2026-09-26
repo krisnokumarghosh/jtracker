@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${plusJakaria.className}  h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-[#141414]">{children}</body>
+      <body className="min-h-full flex flex-col bg-[#141414]" suppressHydrationWarning>{children}</body>
     </html>
   );
 }
