@@ -33,42 +33,44 @@ export async function GET() {
 export async function POST(req: Request) {
   // 1. Login check
   const user = await getUserSession();
+  console.log("user console:", user);
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   // 2. Body porho (Express er req.body). Vul JSON hole null hoye jabe
   const body = await req.json().catch(() => null);
-  console.log(body)
+  console.log(body);
 
-  // 3. Validation: company ar position lagbei, ar text hote hobe
+  // 3. Validation: companyName, jobUrl, dateApplied lagbei
   if (
-    typeof body?.company !== "string" || body.company.trim() === "" ||
-    typeof body?.position !== "string" || body.position.trim() === ""
+    typeof body?.companyName !== "string" ||
+    body.companyName.trim() === "" ||
+    typeof body?.jobUrl !== "string" ||
+    body.jobUrl.trim() === "" ||
+    !body?.dateApplied
   ) {
     return NextResponse.json(
-      { error: "company and position are required" },
+      { error: "companyName, jobUrl and dateApplied are required" },
       { status: 400 },
     );
   }
 
-  // 4. Body theke shudhu ja dorkar sheta nichhi.
-  //    (puro body sorasori save korle keu userId ba onno kichu fake pathate pare)
-  // const newApplication = {
-  //   userId: user.id, // body theke na, login session theke
-  //   company: body.company.trim(),
-  //   position: body.position.trim(),
-  //   status: typeof body.status === "string" ? body.status : "applied",
-  //   notes: typeof body.notes === "string" ? body.notes : "",
-  //   createdAt: new Date(),
-  // };
+  // 4. Save korar data. userId body theke na, login session theke
+  const newApplication = {
+    ...body,
+    appliedAt: new Date(),
+  };
 
   // 5. MongoDB te save koro
-  const result = await applications.insertOne(body);
+  const result = await applications.insertOne(newApplication);
 
-  // 6. Save howa data ta 201 (Created) diye ferot dao
+  // 6. Modal ja expect kore (AddApplicationResponse) sheta ferot dao
   return NextResponse.json(
-    { application: { _id: result.insertedId, ...body } },
+    {
+      acknowledged: result.acknowledged,
+      insertedId: result.insertedId.toString(),
+    },
     { status: 201 },
   );
 }

@@ -1,2 +1,28 @@
 @import "tailwindcss";
-@import "@heroui/styles"; 
+@import "@heroui/styles";
+
+.toast--success {
+  background-color: #1a1a1a !important;
+  color: #ffffff !important;
+}
+
+.toast__title {
+  font-weight: 600 !important;
+  color: #ffffff !important;
+}
+
+.toast__indicator {
+  color: #ffffff !important;
+}
+
+.toast--danger {
+  background-color: #1a1a1a !important;
+}
+
+.toast--danger .toast__title {
+  color: #f87171 !important;
+}
+
+.toast--danger .toast__indicator {
+  color: #f87171 !important;
+}

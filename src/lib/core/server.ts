@@ -1,15 +1,21 @@
-const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
+import { headers } from "next/headers";
 
+const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
 
 export const serverMutation = async <T = unknown>(
   path: string,
   data?: unknown,
   methode: string = "POST",
 ): Promise<T> => {
+  const h = await headers();
+  const cookie = h.get("cookie") ?? "";
+
+  console.log("SERVER ACTION cookie:", cookie); // debug er jonno
   const options: RequestInit = {
     method: methode,
     headers: {
       "Content-Type": "application/json",
+      cookie,
     },
   };
 

@@ -26,6 +26,7 @@ import { authClient } from "@/lib/auth-client";
 import { AddApplicationPayload } from "@/lib/dataInterfase/application";
 import { createApplication } from "@/lib/actions/applications";
 import { createPortal } from "react-dom";
+import { errorToast, successToast } from "@/lib/toasts";
 
 /* ------------------------------------------------------------------ */
 /* Dropdown option lists                                               */
@@ -293,7 +294,6 @@ export function NewApplicationModal() {
 
   async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
-    console.log("SUBMIT FIRED");
     setSubmitted(true);
     setErrorMessage("");
 
@@ -309,41 +309,51 @@ export function NewApplicationModal() {
 
     setSaving(true);
 
-    // number("") === 0 hoye jai, tai khali string hole null pathai
-    const toNumber = (value: string) =>
-      value.trim() === "" ? null : Number(value);
+    try {
+      // number("") === 0 hoye jai, tai khali string hole null pathai
+      const toNumber = (value: string) =>
+        value.trim() === "" ? null : Number(value);
 
-    const payload: AddApplicationPayload = {
-      userId: session.user.id,
-      companyName: companyName.trim(),
-      position: position.trim(),
-      dateApplied: dateApplied.toString(), // "YYYY-MM-DD"
-      additionalDate: additionalDate ? additionalDate.toString() : null,
-      jobUrl: jobUrl.trim(),
-      engagementWay: engagementWay.trim(),
-      status: status ?? "applied",
-      jobType: jobType ?? "",
-      jobNature: jobNature ?? "",
-      location: location.trim(),
-      minSalary: toNumber(minSalary),
-      maxSalary: toNumber(maxSalary),
-      currency: currency ?? "",
-      additionalNote: additionalNote.trim(),
-    };
+      const payload: AddApplicationPayload = {
+        userId: session?.user?.id,
+        companyName: companyName.trim(),
+        position: position.trim(),
+        dateApplied: dateApplied.toString(), // "YYYY-MM-DD"
+        additionalDate: additionalDate ? additionalDate.toString() : null,
+        jobUrl: jobUrl.trim(),
+        engagementWay: engagementWay.trim(),
+        status: status ?? "applied",
+        jobType: jobType ?? "",
+        jobNature: jobNature ?? "",
+        location: location.trim(),
+        minSalary: toNumber(minSalary),
+        maxSalary: toNumber(maxSalary),
+        currency: currency ?? "",
+        additionalNote: additionalNote.trim(),
+      };
 
-    console.log(payload);
-    const result = await createApplication(payload);
+      console.log("1. payload:", payload);
 
-    if (!result?.acknowledged) {
-      setErrorMessage("Something went wrong. Please try again.");
+      const result = await createApplication(payload);
+
+      console.log("2. server result:", result);
+
+      if (!result?.acknowledged) {
+        setErrorMessage("Something went wrong. Please try again.");
+        return;
+      }
+      successToast("Application Saved");
+      setIsOpen(false);
+      resetForm();
+      router.refresh();
+    } catch (error) {
+      console.error("3. CATCH error:", error);
+      setErrorMessage(
+        error instanceof Error ? error.message : "Unexpected error happened.",
+      );
+    } finally {
       setSaving(false);
-      return;
     }
-
-    setSaving(false);
-    setIsOpen(false);
-    resetForm();
-    router.refresh(); // list page (server component) re-fetch kore notun data dekhabe
   }
 
   return (
@@ -422,6 +432,11 @@ export function NewApplicationModal() {
 
                 {/* body: shudhu ei part scroll hoy */}
                 <div className="app-modal-scroll flex-1 overflow-y-auto px-5 py-4 sm:px-6">
+                  {errorMessage && (
+                    <p className="mb-4 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400">
+                      {errorMessage}
+                    </p>
+                  )}
                   <form
                     id={formId}
                     onSubmit={handleSubmit}
@@ -555,12 +570,6 @@ export function NewApplicationModal() {
                       </TextField>
                     </div>
                   </form>
-
-                  {errorMessage && (
-                    <p className="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400">
-                      {errorMessage}
-                    </p>
-                  )}
                 </div>
 
                 {/* footer */}
