@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 
-const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
+const baseUrl = process.env.BASE_URL;
 
 
 export const serverMutation = async <T = unknown>(
