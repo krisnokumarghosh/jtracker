@@ -1,14 +1,15 @@
 import { headers } from "next/headers";
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
-const h = await headers();
-const cookie = h.get("cookie") ?? "";
+
 
 export const serverMutation = async <T = unknown>(
   path: string,
   data?: unknown,
   methode: string = "POST",
 ): Promise<T> => {
+  const h = await headers();
+  const cookie = h.get("cookie") ?? "";
   console.log("SERVER ACTION cookie:", cookie); // debug er jonno
   const options: RequestInit = {
     method: methode,
@@ -27,6 +28,8 @@ export const serverMutation = async <T = unknown>(
 };
 
 export const serverFetch = async <T>(path: string): Promise<T> => {
+  const h = await headers();
+  const cookie = h.get("cookie") ?? "";
   const res = await fetch(`${baseUrl}${path}`, {
     headers: { cookie },
     cache: "no-store",
