@@ -49,6 +49,7 @@ const JOB_NATURE_OPTIONS = [
 ];
 const JOB_TYPE_OPTIONS = ["remote", "on-site", "hybrid"];
 const CURRENCY_OPTIONS = ["BDT", "USD", "EUR", "GBP", "INR"];
+const SALLARY_TYPE_OPTIONS = ["Annual", "Monthly", "Hourly", "Project-Based", "Unpaid"]
 
 /* ------------------------------------------------------------------ */
 /* Shared dark-theme styling (matches sidebar / login page: #141414)   */
@@ -238,7 +239,8 @@ export function NewApplicationModal() {
   const [status, setStatus] = useState<string | null>("applied");
   const [jobNature, setJobNature] = useState<string | null>(null);
   const [jobType, setJobType] = useState<string | null>(null);
-  const [currency, setCurrency] = useState<string | null>("BDT");
+  const [currency, setCurrency] = useState<string | null>("");
+  const [sallaryType, setSallarytype] = useState<string | null>("");
   const [dateApplied, setDateApplied] = useState<DateValue | null>(
     today(getLocalTimeZone()),
   );
@@ -329,6 +331,7 @@ export function NewApplicationModal() {
         minSalary: toNumber(minSalary),
         maxSalary: toNumber(maxSalary),
         currency: currency ?? "",
+        sallaryType: sallaryType ?? "",
         additionalNote: additionalNote.trim(),
       };
 
@@ -359,14 +362,14 @@ export function NewApplicationModal() {
   return (
     <>
       {/* Trigger button: sidebar-e ei button-e click korle modal khole */}
-      <button
+      <Button
         type="button"
         onClick={() => setIsOpen(true)}
         className="w-full mt-3 md:mt-6 flex h-10 items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-[#141414] transition-colors hover:bg-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414]"
       >
         <PlusIcon />
         New application
-      </button>
+      </Button>
 
       {isOpen &&
         createPortal(
@@ -546,6 +549,14 @@ export function NewApplicationModal() {
                       options={CURRENCY_OPTIONS}
                       value={currency}
                       onChange={setCurrency}
+                    />
+
+                    <DropdownField
+                      label="Sallary Type"
+                      placeholder="Select Type"
+                      options={SALLARY_TYPE_OPTIONS}
+                      value={sallaryType}
+                      onChange={setSallarytype}
                     />
 
                     <DateInput

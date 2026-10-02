@@ -23,7 +23,14 @@ export async function GET() {
     .toArray();
 
   // 3. JSON hishebe pathao (Express er res.json())
-  return NextResponse.json({ applications: list });
+  return NextResponse.json(
+    {
+      success: true,
+      total: list.length,
+      applications: list,
+    },
+    { status: 200 },
+  );
 }
 
 /* ------------------------------------------------------------------ */

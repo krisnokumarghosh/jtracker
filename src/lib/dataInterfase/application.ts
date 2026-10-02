@@ -14,9 +14,21 @@ export interface AddApplicationPayload {
   minSalary: number | null;
   maxSalary: number | null;
   currency: string;
+  sallaryType: string;
   status: string;
   jobType: string;
   jobNature: string;
   location: string;
   additionalNote: string;
+}
+
+export interface Applications extends AddApplicationPayload {
+  _id: string;
+  appliedAt: Date;
+}
+
+export interface GetApplicationResponse {
+  success: boolean;
+  total: number;
+  applications: Applications[];
 }
