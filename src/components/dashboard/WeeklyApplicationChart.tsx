@@ -34,8 +34,14 @@ function ChartTooltip({
 
 function ChartOnly({ data }: { data: WeeklyPoint[] }) {
   return (
-    <ResponsiveContainer width="100%" height={220}>
-      <AreaChart data={data} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}>
+    <div className="w-full focus:outline-none focus-visible:outline-none [&_*]:focus:outline-none [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none">
+      <ResponsiveContainer width="100%" height={220}>
+        <AreaChart
+          accessibilityLayer={false}
+          data={data}
+          margin={{ top: 8, right: 4, left: -20, bottom: 0 }}
+          style={{ outline: "none" }}
+        >
         <defs>
           <linearGradient id="applicationVolumeFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#ffffff" stopOpacity={0.35} />
@@ -68,6 +74,7 @@ function ChartOnly({ data }: { data: WeeklyPoint[] }) {
         />
       </AreaChart>
     </ResponsiveContainer>
+    </div>
   );
 }
 

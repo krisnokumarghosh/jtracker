@@ -26,3 +26,20 @@
 .toast--danger .toast__indicator {
   color: #f87171 !important;
 }
+
+/* Remove Recharts chart focus border on click */
+.recharts-responsive-container,
+.recharts-responsive-container *:focus,
+.recharts-wrapper,
+.recharts-wrapper *:focus,
+.recharts-surface,
+.recharts-surface *:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Remove tap highlight gray/shade on touch devices */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+

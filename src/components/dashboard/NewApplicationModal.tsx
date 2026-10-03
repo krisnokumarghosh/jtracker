@@ -362,14 +362,14 @@ export function NewApplicationModal() {
   return (
     <>
       {/* Trigger button: sidebar-e ei button-e click korle modal khole */}
-      <Button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        className="w-full mt-3 md:mt-6 flex h-10 items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-[#141414] transition-colors hover:bg-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414]"
-      >
-        <PlusIcon />
-        New application
-      </Button>
+        <Button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          className="w-full mt-3 md:mt-6 flex h-10 items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-[#141414] transition-colors hover:bg-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414]"
+        >
+          <PlusIcon />
+          <span>New application</span>
+        </Button>
 
       {isOpen &&
         createPortal(

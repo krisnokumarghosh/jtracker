@@ -95,7 +95,7 @@ export function ApplicationCalendar({
   return (
     // Clicking the card background (outside a cell) clears the active selection
     <div
-      className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"
+      className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 select-none [-webkit-tap-highlight-color:transparent]"
       onClick={() => setActiveKey(null)}
     >
       {/* Card header */}
@@ -185,7 +185,7 @@ export function ApplicationCalendar({
                 return (
                   <div
                     key={ci}
-                    className="group relative h-10"
+                    className="group relative h-10 select-none [-webkit-tap-highlight-color:transparent]"
                     onClick={(e) => {
                       e.stopPropagation(); // prevent card-level dismiss from firing
                       if (hasApps) setActiveKey(isActive ? null : cellKey);
@@ -193,13 +193,13 @@ export function ApplicationCalendar({
                   >
                     <div
                       className={[
-                        "flex h-full w-full items-center justify-center rounded-md text-[11px] font-medium transition-all duration-150 group-hover:scale-110",
-                        isActive && "scale-110 ring-2 ring-white/40",
+                        "flex h-full w-full items-center justify-center rounded-md text-[11px] font-medium transition-all duration-150 md:group-hover:scale-110",
+                        isActive && "scale-105 ring-2 ring-white/60",
                         hasApps
                           ? "cursor-pointer text-[#141414]"
                           : isToday
                             ? "bg-white/15 text-white ring-1 ring-white/30"
-                            : "bg-white/[0.04] text-zinc-600 hover:bg-white/10 hover:text-zinc-400",
+                            : "bg-white/[0.04] text-zinc-600 md:hover:bg-white/10 md:hover:text-zinc-400",
                       ]
                         .filter(Boolean)
                         .join(" ")}
@@ -212,14 +212,12 @@ export function ApplicationCalendar({
                       {cell.date}
                     </div>
 
-                    {/* Tooltip — hover on desktop, tapped on mobile */}
+                    {/* Tooltip — desktop hover only (mobile uses dedicated bottom info bar) */}
                     {hasApps && (
                       <div
                         className={[
-                          "pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-[#1c1c1c] px-2 py-1 text-[11px] font-medium text-white shadow-xl transition-opacity duration-150",
-                          isActive
-                            ? "opacity-100"
-                            : "opacity-0 md:group-hover:opacity-100",
+                          "pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-[#1c1c1c] px-2 py-1 text-[11px] font-medium text-white shadow-xl transition-opacity duration-150 hidden md:block opacity-0 md:group-hover:opacity-100",
+                          wi === 0 ? "top-full mt-1.5" : "bottom-full mb-1.5",
                         ].join(" ")}
                         role="tooltip"
                       >
