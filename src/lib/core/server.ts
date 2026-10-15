@@ -10,7 +10,6 @@ export const serverMutation = async <T = unknown>(
 ): Promise<T> => {
   const h = await headers();
   const cookie = h.get("cookie") ?? "";
-  console.log("SERVER ACTION cookie:", cookie); // debug er jonno
   const options: RequestInit = {
     method: methode,
     headers: {

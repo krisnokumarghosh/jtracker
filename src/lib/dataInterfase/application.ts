@@ -27,8 +27,16 @@ export interface Applications extends AddApplicationPayload {
   appliedAt: Date;
 }
 
+export interface FilterOptions {
+  statuses: string[];
+  jobTypes: string[];
+}
+
 export interface GetApplicationResponse {
   success: boolean;
   total: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
   applications: Applications[];
 }

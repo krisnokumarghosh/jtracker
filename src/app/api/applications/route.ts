@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db/mongodb";
 import { getUserSession } from "@/lib/core/session";
 
@@ -7,30 +7,70 @@ const applications = db.collection("applications");
 
 /* ------------------------------------------------------------------ */
 /* GET /api/applications                                               */
-/* Logged in user er shob application dekhao                           */
+/* Supports: ?page=1&limit=15&status=applied&jobType=remote           */
+/* Also returns distinct filter options from DB                        */
 /* ------------------------------------------------------------------ */
-export async function GET() {
-  // 1. Ke login ache? Keu na thakle 401 (Unauthorized) return koro
+export async function GET(req: NextRequest) {
+  // Step 1: User login ache kina check
   const user = await getUserSession();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-
-  // 2. Shudhu ei user er application gulo ano (userId diye filter)
+ 
+  // Step 2: URL theke value gulo nei
+  const { searchParams } = req.nextUrl;
+  const page = Number(searchParams.get("page")) || 1;
+  const limit = Number(searchParams.get("limit")) || 15;
+  const status = searchParams.get("status") || "";
+  const jobType = searchParams.get("jobType") || "";
+  const search = searchParams.get("search") || "";
+  const sort = searchParams.get("sort") === "asc" ? 1 : -1; // asc = purono age
+ 
+  // Step 3: Database query banai (shudhu nijer data)
+  const query: any = { userId: user.id };
+ 
+  if (status) {
+    query.status = status;
+  }
+ 
+  if (jobType) {
+    query.jobType = jobType;
+  }
+ 
+  if (search) {
+    // special character thakle jate error na hoy
+    const safeSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    query.$or = [
+      { companyName: { $regex: safeSearch, $options: "i" } },
+      { position: { $regex: safeSearch, $options: "i" } },
+    ];
+  }
+ 
+  // Step 4: Koyta data bad dibo
+  const skip = (page - 1) * limit;
+ 
+  // Step 5: Data ar total count ane
   const list = await applications
-    .find({ userId: user.id })
-    .sort({ createdAt: -1 }) // notun gulo age
+    .find(query)
+    .sort({ appliedAt: sort })
+    .skip(skip)
+    .limit(limit)
     .toArray();
-
-  // 3. JSON hishebe pathao (Express er res.json())
-  return NextResponse.json(
-    {
-      success: true,
-      total: list.length,
-      applications: list,
-    },
-    { status: 200 },
-  );
+ 
+  const total = await applications.countDocuments(query);
+ 
+  // Step 6: Aro data ache kina
+  const hasMore = skip + list.length < total;
+ 
+  // Step 7: Response pathai
+  return NextResponse.json({
+    success: true,
+    total,
+    page,
+    limit,
+    hasMore,
+    applications: list,
+  });
 }
 
 /* ------------------------------------------------------------------ */

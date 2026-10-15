@@ -11,7 +11,7 @@ const DashHomePage = async () => {
   const user = await getUserSession();
   if (!user) redirect("/login");
 
-  const applications = await getApplications();
+  const { applications } = await getApplications(1, 1000);
   const stats = calculateApplicationStats(applications);
   const weeklyData = buildWeeklyApplicationData(applications);
 

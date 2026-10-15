@@ -73,7 +73,7 @@ function SearchBar() {
         </button>
       ) : (
         <div className="hidden shrink-0 select-none items-center gap-1 rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400 sm:flex">
-          <span className="text-xs">⌘</span>
+          <span className="text-xs">Ctrl</span>
           <span>+</span>
           <span>F</span>
         </div>
