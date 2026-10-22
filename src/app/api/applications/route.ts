@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
   // Step 5: Data ar total count ane
   const list = await applications
     .find(query)
-    .sort({ appliedAt: sort })
+    .sort({ appliedAt: sort, _id: sort })
     .skip(skip)
     .limit(limit)
     .toArray();

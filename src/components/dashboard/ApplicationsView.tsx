@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, Eye, Magnifier, TrashBin } from "@gravity-ui/icons"
 import { Applications } from "@/lib/dataInterfase/application";
 import { deleteApplicationAction } from "@/lib/actions/applications";
 import { errorToast, successToast } from "@/lib/toasts";
+import { ListBox, Select } from "@heroui/react";
 
 const PAGE_SIZE = 15;
 
@@ -27,6 +28,7 @@ const JOB_TYPE_OPTIONS = [
   "internship",
   "contract",
   "freelance",
+  "remote",
 ];
 
 /* ------------------------------------------------------------ */
@@ -334,7 +336,7 @@ export function ApplicationsView({
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-              placeholder="Search company or position... (Enter)"
+              placeholder="Search applied jobs.."
               className="w-full rounded-xl border border-white/10 bg-[#161616] py-2 pl-10 pr-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-white/30 focus:outline-none"
             />
           </div>
@@ -347,35 +349,55 @@ export function ApplicationsView({
               Search
             </button>
 
-            {/* Status */}
-            <select
+            <Select
               value={status}
-              onChange={(e) => handleStatusChange(e.target.value)}
-              disabled={isLoading}
-              className="rounded-xl border border-white/10 bg-[#161616] px-3 py-2 text-xs text-zinc-200 capitalize"
-            >
-              <option value="all">All Statuses</option>
-              {STATUS_OPTIONS.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => handleStatusChange(String(val ?? "all"))}
+              isDisabled={isLoading}
+              placeholder="All Statuses">
+              <Select.Trigger className="flex items-center justify-between gap-1.5 rounded-xl border border-white/10 bg-[#161616] px-3 py-2 text-xs text-zinc-200 min-w-[130px] outline-none hover:bg-white/5 disabled:opacity-50">
+                <Select.Value className="capitalize" />
+                <Select.Indicator className="h-3.5 w-3.5 text-zinc-400" />
+              </Select.Trigger>
+              <Select.Popover className="z-50 rounded-xl border border-white/10 bg-[#1c1c1c] p-1 shadow-2xl">
+                <ListBox className="flex flex-col gap-0.5">
+                  <ListBox.Item key="all" id="all" className="flex cursor-pointer items-center justify-between rounded-lg px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 data-[selected]:text-white">
+                    All Statuses
+                    <ListBox.ItemIndicator className="text-zinc-400" />
+                  </ListBox.Item>
+                  {STATUS_OPTIONS.map((s) => (
+                    <ListBox.Item key={s} id={s} textValue={s} className="flex cursor-pointer items-center justify-between rounded-lg px-3 py-1.5 text-xs capitalize text-zinc-300 hover:bg-white/10 data-[selected]:text-white">
+                      {s}
+                      <ListBox.ItemIndicator className="text-zinc-400" />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+             </Select>
 
-            {/* Job type */}
-            <select
+            <Select
               value={jobType}
-              onChange={(e) => handleJobTypeChange(e.target.value)}
-              disabled={isLoading}
-              className="rounded-xl border border-white/10 bg-[#161616] px-3 py-2 text-xs text-zinc-200 capitalize"
-            >
-              <option value="all">All Types</option>
-              {JOB_TYPE_OPTIONS.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => handleJobTypeChange(String(val ?? "all"))}
+              isDisabled={isLoading}
+              placeholder="All Types">
+              <Select.Trigger className="flex items-center justify-between gap-1.5 rounded-xl border border-white/10 bg-[#161616] px-3 py-2 text-xs text-zinc-200 min-w-[120px] outline-none hover:bg-white/5 disabled:opacity-50">
+                <Select.Value className="capitalize" />
+                <Select.Indicator className="h-3.5 w-3.5 text-zinc-400" />
+              </Select.Trigger>
+              <Select.Popover className="z-50 rounded-xl border border-white/10 bg-[#1c1c1c] p-1 shadow-2xl">
+                <ListBox className="flex flex-col gap-0.5">
+                  <ListBox.Item key="all" id="all" textValue="All Types" className="flex cursor-pointer items-center justify-between rounded-lg px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 data-[selected]:text-white">
+                    All Types
+                    <ListBox.ItemIndicator className="text-zinc-400" />
+                  </ListBox.Item>
+                  {JOB_TYPE_OPTIONS.map((t) => (
+                    <ListBox.Item key={t} id={t} textValue={t} className="flex cursor-pointer items-center justify-between rounded-lg px-3 py-1.5 text-xs capitalize text-zinc-300 hover:bg-white/10 data-[selected]:text-white">
+                      {t}
+                      <ListBox.ItemIndicator className="text-zinc-400" />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select>
 
             {/* Sort */}
             <button
