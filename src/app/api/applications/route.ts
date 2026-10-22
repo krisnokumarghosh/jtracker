@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
   // Step 5: Data ar total count ane
   const list = await applications
     .find(query)
-    .sort({ appliedAt: sort, _id: sort })
+    .sort({ dateApplied: sort, _id: sort })
     .skip(skip)
     .limit(limit)
     .toArray();
@@ -80,14 +80,12 @@ export async function GET(req: NextRequest) {
 export async function POST(req: Request) {
   // 1. Login check
   const user = await getUserSession();
-  console.log("user console:", user);
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   // 2. Body porho (Express er req.body). Vul JSON hole null hoye jabe
   const body = await req.json().catch(() => null);
-  console.log(body);
 
   // 3. Validation: companyName, jobUrl, dateApplied lagbei
   if (

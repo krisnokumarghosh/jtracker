@@ -15,7 +15,6 @@ export type ApplicationStats = {
 };
 
 export function calculateApplicationStats(list: ApplicationRow[]): ApplicationStats {
-  console.log(list)
   const total = list.length;
 
   let interviewCount = 0;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type React from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -15,12 +15,14 @@ import {
   Select,
   TextArea,
   TextField,
+  TimeField,
   type Key,
 } from "@heroui/react";
 import {
   getLocalTimeZone,
   today,
   type DateValue,
+  type Time,
 } from "@internationalized/date";
 import { authClient } from "@/lib/auth-client";
 import { AddApplicationPayload } from "@/lib/dataInterfase/application";
@@ -132,6 +134,7 @@ function DropdownField({
           {options.map((opt) => (
             <ListBox.Item key={opt} id={opt} className={itemClass}>
               {opt}
+               <ListBox.ItemIndicator className="text-zinc-300 hover:text-black"/>
             </ListBox.Item>
           ))}
         </ListBox>
@@ -166,7 +169,7 @@ function DateInput({
         </Label>
         <DateField.Group className={`${triggerClass} justify-start gap-1`}>
           <DateField.Input>
-            {(segment) => <DateField.Segment segment={segment} />}
+            {(segment) => <DateField.Segment className="focus:text-white focus:bg-white/15" segment={segment} />}
           </DateField.Input>
           <DateField.Suffix className="ml-auto">
             <DatePicker.Trigger className="text-zinc-400">
@@ -223,8 +226,14 @@ export function NewApplicationModal() {
   const formId = useId();
   const { data: session } = authClient.useSession();
 
-  // Modal khola/bondho
-  const [isOpen, setIsOpen] = useState(false);
+  // Modal open/close — isMounted keeps the portal in the DOM during the
+  // close animation so it can play out before React removes the node.
+  const [isOpen, setIsOpen]       = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const CLOSE_DURATION = 220; // ms — must match the longest is-close animation
 
   // Form field-gulo — ekta ekta plain state, kono object/curry nai
   const [companyName, setCompanyName] = useState("");
@@ -245,21 +254,20 @@ export function NewApplicationModal() {
     today(getLocalTimeZone()),
   );
   const [additionalDate, setAdditionalDate] = useState<DateValue | null>(null);
+  const [additionalTime, setAdditionalTime] = useState<Time | null>(null);
 
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  // Modal khola thakle background scroll bondho rakhi
+  // Body scroll lock
   useEffect(() => {
     if (!isOpen) return;
     document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
+    return () => { document.body.style.overflow = ""; };
   }, [isOpen]);
 
-  // Escape chapleo modal bondho hobe
+  // Escape key
   useEffect(() => {
     if (!isOpen) return;
     function onKeyDown(e: KeyboardEvent) {
@@ -284,14 +292,31 @@ export function NewApplicationModal() {
     setCurrency("BDT");
     setDateApplied(today(getLocalTimeZone()));
     setAdditionalDate(null);
+    setAdditionalTime(null);
     setSubmitted(false);
     setErrorMessage("");
   }
 
+  function openModal() {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    setIsMounted(true);
+    // Small rAF delay so the browser paints the element before the
+    // is-open class fires — guarantees the animation always runs.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setIsOpen(true));
+    });
+    setIsClosing(false);
+  }
+
   function closeModal() {
-    if (saving) return; // save cholakalin bondho kora jabe na
+    if (saving) return;
     setIsOpen(false);
-    resetForm();
+    setIsClosing(true);
+    closeTimerRef.current = setTimeout(() => {
+      setIsMounted(false);
+      setIsClosing(false);
+      resetForm();
+    }, CLOSE_DURATION);
   }
 
   async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
@@ -322,6 +347,7 @@ export function NewApplicationModal() {
         position: position.trim(),
         dateApplied: dateApplied.toString(), // "YYYY-MM-DD"
         additionalDate: additionalDate ? additionalDate.toString() : null,
+        additionalTime: additionalTime ? additionalTime.toString() : null,
         jobUrl: jobUrl.trim(),
         engagementWay: engagementWay.trim(),
         status: status ?? "applied",
@@ -335,19 +361,16 @@ export function NewApplicationModal() {
         additionalNote: additionalNote.trim(),
       };
 
-      console.log("1. payload:", payload);
 
       const result = await createApplication(payload);
 
-      console.log("2. server result:", result);
 
       if (!result?.acknowledged) {
         setErrorMessage("Something went wrong. Please try again.");
         return;
       }
       successToast("Application Saved");
-      setIsOpen(false);
-      resetForm();
+      closeModal();
       router.refresh();
     } catch (error) {
       console.error("3. CATCH error:", error);
@@ -364,47 +387,23 @@ export function NewApplicationModal() {
       {/* Trigger button: sidebar-e ei button-e click korle modal khole */}
         <Button
           type="button"
-          onClick={() => setIsOpen(true)}
+          onClick={openModal}
           className="w-full mt-3 md:mt-6 flex h-10 items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-[#141414] transition-colors hover:bg-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414]"
         >
           <PlusIcon />
           <span>New application</span>
         </Button>
 
-      {isOpen &&
+      {isMounted &&
         createPortal(
           <div className="fixed inset-0 z-1000">
-            <style>{`
-            @keyframes modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
-            @keyframes modal-sheet-in {
-              from { opacity: 0; transform: translateY(100%); }
-              to   { opacity: 1; transform: translateY(0); }
-            }
-            @keyframes modal-card-in {
-              from { opacity: 0; transform: translateY(12px) scale(0.97); }
-              to   { opacity: 1; transform: translateY(0) scale(1); }
-            }
-            .app-modal-backdrop { animation: modal-fade-in 0.2s ease-out both; }
-            .app-modal-sheet { animation: modal-sheet-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
-            @media (min-width: 640px) {
-              .app-modal-sheet { animation: modal-card-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
-            }
-            .app-modal-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent; }
-            .app-modal-scroll::-webkit-scrollbar { width: 8px; }
-            .app-modal-scroll::-webkit-scrollbar-track { background: transparent; }
-            .app-modal-scroll::-webkit-scrollbar-thumb {
-              background-color: rgba(255,255,255,0.15);
-              border-radius: 9999px;
-              border: 2px solid transparent;
-              background-clip: padding-box;
-            }
-          `}</style>
-
             {/* backdrop */}
             <div
               aria-hidden="true"
               onClick={closeModal}
-              className="app-modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm"
+              className={`app-modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm ${
+                isClosing ? "is-close" : "is-open"
+              }`}
             />
 
             {/* mobile: niche theke sheet, desktop: center-e card */}
@@ -413,7 +412,9 @@ export function NewApplicationModal() {
                 role="dialog"
                 aria-modal="true"
                 aria-label="New application"
-                className="app-modal-sheet flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#141414] text-white shadow-2xl sm:max-h-[85vh] sm:max-w-2xl sm:rounded-2xl"
+                className={`app-modal-sheet flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#141414] text-white shadow-2xl sm:max-h-[85vh] sm:max-w-2xl sm:rounded-2xl ${
+                  isClosing ? "is-close" : "is-open"
+                }`}
               >
                 {/* header */}
                 <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
@@ -559,12 +560,36 @@ export function NewApplicationModal() {
                       onChange={setSallarytype}
                     />
 
-                    <DateInput
-                      label="Follow-up date"
-                      value={additionalDate}
-                      onChange={setAdditionalDate}
-                      minValue={dateApplied ?? undefined}
-                    />
+                    <div className="sm:col-span-2 flex flex-col gap-3 sm:flex-row sm:items-end">
+                      <div className="flex-1">
+                        <DateInput
+                          label="Follow-up/Interview date"
+                          value={additionalDate}
+                          onChange={setAdditionalDate}
+                          minValue={dateApplied ?? undefined}
+                        />
+                      </div>
+
+                      <TimeField
+                        value={additionalTime}
+                        onChange={setAdditionalTime}
+                        className="flex flex-col gap-1.5 "
+                      >
+                        <Label className={labelClass}>Follow-up/Interview time</Label>
+                        <TimeField.Group
+                          className={`${triggerClass} justify-start gap-1 `}
+                        >
+                          <TimeField.Input >
+                            {(segment) => (
+                              <TimeField.Segment
+                                segment={segment}
+                                className="rounded px-0.5 focus:text-white outline-none focus:bg-white/15 "
+                              />
+                            )}
+                          </TimeField.Input>
+                        </TimeField.Group>
+                      </TimeField>
+                    </div>
 
                     <div className="sm:col-span-2">
                       <TextField

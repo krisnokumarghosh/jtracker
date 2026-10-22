@@ -325,7 +325,6 @@ function UserMenu({ user, variant, links = [] }: UserMenuProps) {
               );
             })}
 
-            <NewApplicationModal />
 
             {/* email */}
             <div className={`${itemBase} flex-col items-start gap-0.5`}>

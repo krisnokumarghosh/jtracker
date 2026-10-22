@@ -43,3 +43,64 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* ── New-application modal animations ─────────────────────────────── */
+
+/* Backdrop */
+@keyframes modal-fade-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* Mobile bottom-sheet */
+@keyframes modal-sheet-in {
+  from { opacity: 0; transform: translate3d(0, 100%, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0,    0); }
+}
+@keyframes modal-sheet-out {
+  from { opacity: 1; transform: translate3d(0, 0,    0); }
+  to   { opacity: 0; transform: translate3d(0, 100%, 0); }
+}
+
+/* Desktop centre-card */
+@keyframes modal-card-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); }
+  to   { opacity: 1; transform: translate3d(0, 0,    0) scale(1);    }
+}
+@keyframes modal-card-out {
+  from { opacity: 1; transform: translate3d(0, 0,    0) scale(1);    }
+  to   { opacity: 0; transform: translate3d(0, 8px,  0) scale(0.98); }
+}
+
+/* State classes applied via JS */
+.app-modal-backdrop.is-open  { animation: modal-fade-in  0.22s ease-out both; }
+.app-modal-backdrop.is-close { animation: modal-fade-out 0.18s ease-in  both; }
+
+.app-modal-sheet.is-open {
+  will-change: transform, opacity;
+  animation: modal-sheet-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.app-modal-sheet.is-close {
+  animation: modal-sheet-out 0.22s cubic-bezier(0.55, 0, 1, 0.45) both;
+}
+
+@media (min-width: 640px) {
+  .app-modal-sheet.is-open  { animation: modal-card-in  0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .app-modal-sheet.is-close { animation: modal-card-out 0.18s cubic-bezier(0.55, 0, 1, 0.45) both; }
+}
+
+/* Respect system reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .app-modal-backdrop.is-open,
+  .app-modal-backdrop.is-close,
+  .app-modal-sheet.is-open,
+  .app-modal-sheet.is-close { animation: none; }
+}
+
+/* Scrollbar inside modal body */
+.app-modal-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
+.app-modal-scroll::-webkit-scrollbar       { width: 6px; }
+.app-modal-scroll::-webkit-scrollbar-track { background: transparent; }
+.app-modal-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(255,255,255,0.15);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}

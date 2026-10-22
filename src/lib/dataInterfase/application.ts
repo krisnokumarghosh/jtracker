@@ -9,6 +9,7 @@ export interface AddApplicationPayload {
   position: string;
   dateApplied: string;
   additionalDate: string | null;
+  additionalTime: string | null;
   jobUrl: string;
   engagementWay: string;
   minSalary: number | null;
