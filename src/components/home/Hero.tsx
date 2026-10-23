@@ -3,6 +3,7 @@
 import { ArrowUpRight } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import Link from "next/link";
+import { RoboHead } from "@/lib/robo";
 
 const GREETINGS = {
   morning: [
@@ -70,6 +71,9 @@ export default function Hero() {
           <span className="mx-2 text-white/40">·</span>
           <span className="text-[#F7E78F]">
             Stay on top of every application
+          </span>
+          <span className="hidden ml-2 md:inline-flex items-center align-middle">
+            <RoboHead size={45} />
           </span>
         </p>
 
