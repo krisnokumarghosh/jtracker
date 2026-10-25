@@ -1,3 +1,4 @@
+import { Filter, Document } from "mongodb";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db/mongodb";
 import { getUserSession } from "@/lib/core/session";
@@ -23,11 +24,12 @@ export async function GET(req: NextRequest) {
   const limit = Number(searchParams.get("limit")) || 15;
   const status = searchParams.get("status") || "";
   const jobType = searchParams.get("jobType") || "";
+  const jobNature = searchParams.get("jobNature") || "";
   const search = searchParams.get("search") || "";
   const sort = searchParams.get("sort") === "asc" ? 1 : -1; // asc = purono age
  
   // Step 3: Database query banai (shudhu nijer data)
-  const query: any = { userId: user.id };
+  const query: Filter<Document> = { userId: user.id };
  
   if (status) {
     query.status = status;
@@ -35,6 +37,10 @@ export async function GET(req: NextRequest) {
  
   if (jobType) {
     query.jobType = jobType;
+  }
+
+   if (jobNature) {
+    query.jobNature = jobNature;
   }
  
   if (search) {

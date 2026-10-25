@@ -2,14 +2,21 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpRightFromSquare, Eye, Magnifier, TrashBin } from "@gravity-ui/icons";
+import { ArrowDown, ArrowUp, ArrowUpRightFromSquare, Magnifier, } from "@gravity-ui/icons";
 import { Applications } from "@/lib/dataInterfase/application";
-import { deleteApplicationAction } from "@/lib/actions/applications";
-import { errorToast, successToast } from "@/lib/toasts";
+import { errorToast } from "@/lib/toasts";
 import { ListBox, Select } from "@heroui/react";
 import Link from "next/link";
+import DeleteAlert from "@/lib/utils/DeleteAlert";
 
 const PAGE_SIZE = 15;
+type Filters = {
+  search: string;
+  status: string;
+  jobType: string;
+  jobNature: string;
+  sort: string;
+};
 
 // Dropdown er option gulo ekhane hardcoded.
 // Database-e jemon lekha ache (boro/choto hater shoho) hubohu temon likhbe,
@@ -24,20 +31,48 @@ const STATUS_OPTIONS = [
 ];
 
 const JOB_TYPE_OPTIONS = [
+  "remote",
+  "on-site",
+  "hybrid"
+];
+const JOB_NATURE_OPTIONS = [
   "full-time",
   "part-time",
   "internship",
-  "contract",
-  "freelance",
-  "remote",
+  "contractual",
 ];
+
+/* ------------------------------------------------------------ */
+/* Shared control styles (select, sort button, search input)    */
+/* ------------------------------------------------------------ */
+
+// Shob control er common style
+const controlBase =
+  "h-10 w-full rounded-xl border border-white/10 bg-[#161616] px-3.5 text-xs font-medium text-zinc-200 outline-none transition-all duration-150 hover:border-white/20 hover:bg-white/5 focus-visible:border-white/30 focus-visible:ring-2 focus-visible:ring-white/10 disabled:cursor-not-allowed disabled:opacity-50";
+
+// Select trigger
+const selectTrigger = `${controlBase} flex items-center justify-between gap-3 px-3 sm:px-3.5`;
+
+// Select er selected text (arrow er sathe jate na mishe, tai pr-1 + truncate)
+const selectValue =
+  "block min-w-0 flex-1 truncate pr-1 text-left text-[11px] font-medium capitalize leading-none sm:text-xs";
+
+// Select er arrow
+const selectIndicator = "ml-auto h-3.5 w-3.5 shrink-0 text-zinc-400";
+
+// Select popover (trigger er width er soman)
+const selectPopover =
+  "z-50 min-w-(--trigger-width) max-w-[90vw] rounded-xl border border-white/10 bg-[#1c1c1c] p-1 shadow-2xl shadow-black/50";
+
+// Dropdown item
+const selectItem =
+  "flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[11px] capitalize text-zinc-300 sm:text-xs outline-none transition-colors duration-100 hover:bg-white/10 data-focused:bg-white/10 data-selected:text-white";
 
 /* ------------------------------------------------------------ */
 /* Choto choto helper function                                  */
 /* ------------------------------------------------------------ */
 
 // Status onujayi badge er color
-// Status onujayi dot-er color
 function getStatusColor(status: string) {
   const s = status.toLowerCase();
 
@@ -83,102 +118,6 @@ function formatSalary(app: Applications) {
   return `Up to ${app.maxSalary}${currency}`;
 }
 
-/* ------------------------------------------------------------ */
-/* Details Modal                                                */
-/* ------------------------------------------------------------ */
-
-function DetailsModal({ app, onClose }: { app: Applications; onClose: () => void }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#161616] p-6 text-zinc-100">
-        <h2 className="text-lg font-semibold text-white">{app.companyName}</h2>
-        <p className="text-sm text-zinc-400">{app.position}</p>
-
-        <div className="mt-4 max-h-[60vh] space-y-3 overflow-y-auto text-sm">
-          <p>Status: {app.status}</p>
-          <p>Date Applied: {formatDate(app.dateApplied)}</p>
-          <p>Type: {[app.jobType, app.jobNature].filter(Boolean).join(" • ") || "—"}</p>
-          <p>Location: {app.location || "—"}</p>
-          <p>Salary: {formatSalary(app)}</p>
-
-          {app.engagementWay && <p>Applied Via: {app.engagementWay}</p>}
-          {app.additionalDate && <p>Interview Date: {formatDate(app.additionalDate)}</p>}
-
-          {app.jobUrl && (
-            <a
-              href={app.jobUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-400 hover:underline"
-            >
-              Open Job Posting
-            </a>
-          )}
-
-          {app.additionalNote && (
-            <p className="whitespace-pre-wrap rounded-xl border border-white/5 p-3 text-xs text-zinc-300">
-              {app.additionalNote}
-            </p>
-          )}
-        </div>
-
-        <div className="mt-5 flex justify-end">
-          <button
-            onClick={onClose}
-            className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs text-zinc-200 hover:bg-white/10"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------ */
-/* Delete Modal                                                 */
-/* ------------------------------------------------------------ */
-
-function DeleteModal({
-  app,
-  onConfirm,
-  onCancel,
-  isDeleting,
-}: {
-  app: Applications;
-  onConfirm: () => void;
-  onCancel: () => void;
-  isDeleting: boolean;
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#161616] p-6 text-zinc-100">
-        <h3 className="text-base font-semibold text-white">Delete Application</h3>
-        <p className="mt-2 text-xs text-zinc-400">
-          Are you sure you want to delete {app.companyName} ({app.position})?
-          This cannot be undone.
-        </p>
-
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            onClick={onCancel}
-            disabled={isDeleting}
-            className="rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs text-zinc-300 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={onConfirm}
-            disabled={isDeleting}
-            className="rounded-xl bg-rose-600 px-3.5 py-2 text-xs text-white hover:bg-rose-500 disabled:opacity-50"
-          >
-            {isDeleting ? "Deleting..." : "Delete"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /* ------------------------------------------------------------ */
 /* Main Component                                               */
@@ -204,21 +143,18 @@ export function ApplicationsView({
   const [search, setSearch] = useState(""); // jeta ashole search hoyeche
   const [status, setStatus] = useState("all");
   const [jobType, setJobType] = useState("all");
+  const [jobNature, setJobNature] = useState("all");
   const [sort, setSort] = useState("desc");
 
   // Loading state
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  // Modal state
-  const [selectedApp, setSelectedApp] = useState<Applications | null>(null);
-  const [deletingApp, setDeletingApp] = useState<Applications | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   // ---------------------------------------------------------- //
   // Step 1: API url banano (shob filter shoho)                  //
   // ---------------------------------------------------------- //
-  function buildUrl(pageNumber: number, filters: any) {
+  function buildUrl(pageNumber: number, filters: Filters) {
     const params = new URLSearchParams({
       page: String(pageNumber),
       limit: String(PAGE_SIZE),
@@ -227,6 +163,7 @@ export function ApplicationsView({
 
     if (filters.status !== "all") params.set("status", filters.status);
     if (filters.jobType !== "all") params.set("jobType", filters.jobType);
+    if (filters.jobNature !== "all") params.set("jobNature", filters.jobNature);
     if (filters.search) params.set("search", filters.search);
 
     return `/api/applications?${params.toString()}`;
@@ -235,7 +172,7 @@ export function ApplicationsView({
   // ---------------------------------------------------------- //
   // Step 2: Page 1 er data ana (filter/search/sort change hole) //
   // ---------------------------------------------------------- //
-  async function loadFirstPage(filters: any) {
+  async function loadFirstPage(filters: Filters) {
     setIsLoading(true);
     try {
       const res = await fetch(buildUrl(1, filters));
@@ -260,7 +197,7 @@ export function ApplicationsView({
 
     try {
       const res = await fetch(
-        buildUrl(nextPage, { search, status, jobType, sort }),
+        buildUrl(nextPage, { search, status, jobType,jobNature, sort }),
       );
       const data = await res.json();
 
@@ -278,24 +215,29 @@ export function ApplicationsView({
   // ---------------------------------------------------------- //
   function handleStatusChange(value: string) {
     setStatus(value);
-    loadFirstPage({ search, status: value, jobType, sort });
+    loadFirstPage({ search, status: value, jobType,jobNature, sort });
   }
 
   function handleJobTypeChange(value: string) {
     setJobType(value);
-    loadFirstPage({ search, status, jobType: value, sort });
+    loadFirstPage({ search, status, jobType: value,jobNature, sort });
+  }
+
+  function handleJobNatureChange(value: string) {
+    setJobNature(value);
+    loadFirstPage({ search, status, jobType,jobNature: value, sort });
   }
 
   function handleSortChange() {
     const newSort = sort === "desc" ? "asc" : "desc";
     setSort(newSort);
-    loadFirstPage({ search, status, jobType, sort: newSort });
+    loadFirstPage({ search, status, jobType,jobNature, sort: newSort });
   }
 
   function handleSearch() {
     const text = searchInput.trim();
     setSearch(text);
-    loadFirstPage({ search: text, status, jobType, sort });
+    loadFirstPage({ search: text, status, jobType,jobNature, sort });
   }
 
   function handleReset() {
@@ -304,33 +246,10 @@ export function ApplicationsView({
     setStatus("all");
     setJobType("all");
     setSort("desc");
-    loadFirstPage({ search: "", status: "all", jobType: "all", sort: "desc" });
+    loadFirstPage({ search: "", status: "all", jobType: "all",jobNature: "all", sort: "desc" });
   }
 
-  // ---------------------------------------------------------- //
-  // Step 5: Delete                                              //
-  // ---------------------------------------------------------- //
-  async function handleDelete() {
-    if (!deletingApp) return;
-    setIsDeleting(true);
 
-    try {
-      const res = await deleteApplicationAction(deletingApp._id);
-
-      if (res?.success) {
-        successToast("Application deleted successfully");
-        // list theke bad dei
-        setApplications(applications.filter((a) => a._id !== deletingApp._id));
-        setTotal(total - 1);
-        setDeletingApp(null);
-      } else {
-        errorToast(res?.error || "Failed to delete application");
-      }
-    } catch (error) {
-      errorToast("Something went wrong");
-    }
-    setIsDeleting(false);
-  }
 
   const isFiltered =
     search !== "" || status !== "all" || jobType !== "all" || sort !== "desc";
@@ -341,46 +260,43 @@ export function ApplicationsView({
   return (
     <div className="space-y-6">
       {/* ---------- Filter bar ---------- */}
-      <div className="rounded-2xl border border-white/10 bg-white/3 p-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Search */}
-          <div className="relative flex-1 min-w-55">
-            <Magnifier className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+      <div className="rounded-2xl border border-white/10 bg-white/3 p-3.5 sm:p-4">
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+          {/* Search input */}
+          <div className="relative min-w-0 flex-1">
+            <Magnifier className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSearch()}
               placeholder="Search applied jobs.."
-              className="w-full rounded-xl border border-white/10 bg-[#161616] py-2 pl-10 pr-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-white/30 focus:outline-none"
+              className={`${controlBase} pl-10 text-sm placeholder:text-zinc-500`}
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              onClick={handleSearch}
-              className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-zinc-200 hover:bg-white/10"
-            >
-              Search
-            </button>
-
+          {/* Controls: mobile e 2x2 grid, sm+ e ek line */}
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
+            {/* Status */}
             <Select
+              className="min-w-0 sm:w-52"
               value={status}
               onChange={(val) => handleStatusChange(String(val ?? "all"))}
               isDisabled={isLoading}
-              placeholder="All Statuses">
-              <Select.Trigger className="flex items-center justify-between gap-1.5 rounded-xl border border-white/10 bg-[#161616] px-3 py-2 text-xs text-zinc-200 min-w-32.5 outline-none hover:bg-white/5 disabled:opacity-50">
-                <Select.Value className="capitalize" />
-                <Select.Indicator className="h-3.5 w-3.5 text-zinc-400" />
+              placeholder="All Statuses"
+            >
+              <Select.Trigger className={selectTrigger}>
+                <Select.Value className={selectValue} />
+                <Select.Indicator className={selectIndicator} />
               </Select.Trigger>
-              <Select.Popover className="z-50 rounded-xl border border-white/10 bg-[#1c1c1c] p-1 shadow-2xl">
-                <ListBox className="flex flex-col gap-0.5">
-                  <ListBox.Item key="all" id="all" className="flex cursor-pointer items-center justify-between rounded-lg px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 data-selected:text-white transition-all duration-100 ease-in-out">
+              <Select.Popover className={selectPopover}>
+                <ListBox className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
+                  <ListBox.Item key="all" id="all" textValue="All Statuses" className={selectItem}>
                     All Statuses
                     <ListBox.ItemIndicator className="text-zinc-400" />
                   </ListBox.Item>
                   {STATUS_OPTIONS.map((s) => (
-                    <ListBox.Item key={s} id={s} textValue={s} className="flex cursor-pointer items-center justify-between rounded-lg px-3 py-1.5 text-xs capitalize text-zinc-300 hover:bg-white/10 data-selected:text-white transition-all duration-100 ease-in-out">
+                    <ListBox.Item key={s} id={s} textValue={s} className={selectItem}>
                       {s}
                       <ListBox.ItemIndicator className="text-zinc-400" />
                     </ListBox.Item>
@@ -389,23 +305,52 @@ export function ApplicationsView({
               </Select.Popover>
             </Select>
 
+            {/* Job type */}
             <Select
+              className="min-w-0 sm:w-40"
               value={jobType}
               onChange={(val) => handleJobTypeChange(String(val ?? "all"))}
               isDisabled={isLoading}
-              placeholder="All Types">
-              <Select.Trigger className="flex items-center justify-between gap-1.5 rounded-xl border border-white/10 bg-[#161616] px-3 py-2 text-xs text-zinc-200 min-w-30 outline-none hover:bg-white/5 disabled:opacity-50">
-                <Select.Value className="capitalize" />
-                <Select.Indicator className="h-3.5 w-3.5 text-zinc-400" />
+              placeholder="All Types"
+            >
+              <Select.Trigger className={selectTrigger}>
+                <Select.Value className={selectValue} />
+                <Select.Indicator className={selectIndicator} />
               </Select.Trigger>
-              <Select.Popover className="z-50 rounded-xl border border-white/10 bg-[#1c1c1c] p-1 shadow-2xl">
+              <Select.Popover className={selectPopover}>
                 <ListBox className="flex flex-col gap-0.5">
-                  <ListBox.Item key="all" id="all" textValue="All Types" className="flex cursor-pointer items-center justify-between rounded-lg px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 data-selected:text-white transition-all duration-100 ease-in-out">
+                  <ListBox.Item key="all" id="all" textValue="All Types" className={selectItem}>
                     All Types
                     <ListBox.ItemIndicator className="text-zinc-400" />
                   </ListBox.Item>
                   {JOB_TYPE_OPTIONS.map((t) => (
-                    <ListBox.Item key={t} id={t} textValue={t} className="flex cursor-pointer items-center justify-between rounded-lg px-3 py-1.5 text-xs capitalize text-zinc-300 hover:bg-white/10 data-selected:text-white transition-all duration-100 ease-in-out">
+                    <ListBox.Item key={t} id={t} textValue={t} className={selectItem}>
+                      {t}
+                      <ListBox.ItemIndicator className="text-zinc-400" />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select>
+            <Select
+              className="min-w-0 sm:w-40"
+              value={jobNature}
+              onChange={(val) => handleJobNatureChange(String(val ?? "all"))}
+              isDisabled={isLoading}
+              placeholder="All Natures"
+            >
+              <Select.Trigger className={selectTrigger}>
+                <Select.Value className={selectValue} />
+                <Select.Indicator className={selectIndicator} />
+              </Select.Trigger>
+              <Select.Popover className={selectPopover}>
+                <ListBox className="flex flex-col gap-0.5">
+                  <ListBox.Item key="all" id="all" textValue="All Natures" className={selectItem}>
+                    All Natures
+                    <ListBox.ItemIndicator className="text-zinc-400" />
+                  </ListBox.Item>
+                  {JOB_NATURE_OPTIONS.map((t) => (
+                    <ListBox.Item key={t} id={t} textValue={t} className={selectItem}>
                       {t}
                       <ListBox.ItemIndicator className="text-zinc-400" />
                     </ListBox.Item>
@@ -418,21 +363,31 @@ export function ApplicationsView({
             <button
               onClick={handleSortChange}
               disabled={isLoading}
-              className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#161616] px-3 py-2 text-xs text-zinc-200 hover:bg-white/5"
+              className={`${controlBase} flex items-center justify-center gap-2 sm:w-auto`}
             >
               {sort === "desc" ? (
-                <ArrowDown className="h-3.5 w-3.5" />
+                <ArrowDown className="h-3.5 w-3.5 shrink-0" />
               ) : (
-                <ArrowUp className="h-3.5 w-3.5" />
+                <ArrowUp className="h-3.5 w-3.5 shrink-0" />
               )}
-              <span>Date: {sort === "desc" ? "Newest" : "Oldest"}</span>
+              <span className="truncate">{sort === "desc" ? "Newest" : "Oldest"}</span>
+            </button>
+
+            {/* Search (primary action) */}
+            <button
+              onClick={handleSearch}
+              disabled={isLoading}
+              className="flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 text-xs font-semibold text-black transition-all duration-150 hover:bg-zinc-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            >
+              <Magnifier className="h-3.5 w-3.5 shrink-0" />
+              Search
             </button>
 
             {/* Reset */}
             {isFiltered && (
               <button
                 onClick={handleReset}
-                className="rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-xs text-zinc-400 hover:text-white"
+                className="col-span-2 h-10 rounded-xl border border-dashed border-white/15 px-4 text-xs font-medium text-zinc-400 transition-colors hover:border-white/30 hover:text-white sm:col-span-1 sm:w-auto"
               >
                 Reset
               </button>
@@ -525,13 +480,8 @@ export function ApplicationsView({
                       >
                         <ArrowUpRightFromSquare className="h-4 w-4" />
                       </Link>
-                      <button
-                        onClick={() => setDeletingApp(app)}
-                        title="Delete"
-                        className="inline-flex items-center justify-center rounded-lg p-2 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400"
-                      >
-                        <TrashBin className="h-4 w-4" />
-                      </button>
+
+                      <DeleteAlert app={app} setApplications={setApplications} setTotal={setTotal} />
                     </td>
                   </tr>
                 ))
@@ -556,19 +506,9 @@ export function ApplicationsView({
         )}
       </div>
 
-      {/* ---------- Modals ---------- */}
-      {selectedApp && (
-        <DetailsModal app={selectedApp} onClose={() => setSelectedApp(null)} />
-      )}
 
-      {deletingApp && (
-        <DeleteModal
-          app={deletingApp}
-          onConfirm={handleDelete}
-          onCancel={() => setDeletingApp(null)}
-          isDeleting={isDeleting}
-        />
-      )}
+
+
     </div>
   );
 }

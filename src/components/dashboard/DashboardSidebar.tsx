@@ -305,6 +305,9 @@ function UserMenu({ user, variant, links = [] }: UserMenuProps) {
           }`}
         >
           <div className="divide-y divide-white/10">
+          <Link href={"/"} className="w-full block pb-1.5">
+          <h1 className="w-full rounded-lg block px-3 py-2.5 text-left text-sm text-white transition-colors hover:bg-white/5 hover:text-white">jTracker</h1>
+          </Link>
             {/* baki page gulo (mobile) */}
             {links.map(({ label, href, icon: ItemIcon }) => {
               const active = isActivePath(pathname, href);
