@@ -36,9 +36,12 @@ import { errorToast, successToast } from "@/lib/toasts";
 
 const STATUS_OPTIONS = [
   "applied",
+  "second-phase",
+  "third-phase",
   "interview",
   "interview completed",
-  "offer",
+  "offered",
+  "working",
   "rejected",
   "ghosted",
 ];
@@ -47,6 +50,7 @@ const JOB_NATURE_OPTIONS = [
   "full-time",
   "part-time",
   "internship",
+  "intern & flexible",
   "contractual",
 ];
 const JOB_TYPE_OPTIONS = ["remote", "on-site", "hybrid"];
@@ -564,6 +568,7 @@ export function NewApplicationModal() {
                       <div className="flex-1">
                         <DateInput
                           label="Follow-up/Interview date"
+                          isRequired={status === "interview"}
                           value={additionalDate}
                           onChange={setAdditionalDate}
                           minValue={dateApplied ?? undefined}

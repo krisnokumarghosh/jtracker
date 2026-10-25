@@ -23,12 +23,16 @@ type Filters = {
 // karon filter ta exact match kore.
 const STATUS_OPTIONS = [
   "applied",
+  "second-phase",
+  "third-phase",
   "interview",
   "interview completed",
-  "offer",
+  "offered",
+  "working",
   "rejected",
   "ghosted",
 ];
+
 
 const JOB_TYPE_OPTIONS = [
   "remote",
@@ -39,6 +43,7 @@ const JOB_NATURE_OPTIONS = [
   "full-time",
   "part-time",
   "internship",
+  "intern & flexible",
   "contractual",
 ];
 
@@ -79,19 +84,28 @@ function getStatusColor(status: string) {
   // Applied: primary (shada) er halka version
   if (s === "applied") return "bg-white/10 text-zinc-100 border-white/20";
 
+  // Second phase: halka nil (sky blue)
+  if (s === "second-phase") return "bg-[#8EC5F7]/10 text-[#8EC5F7] border-[#8EC5F7]/25";
+
+  // Third phase: teal
+  if (s === "third-phase") return "bg-[#6FD3C2]/10 text-[#6FD3C2] border-[#6FD3C2]/25";
+
   // Interview: holud
   if (s === "interview") return "bg-[#F7E78F]/10 text-[#F7E78F] border-[#F7E78F]/25";
 
   // Interview Completed: lavender
   if (s === "interview completed") return "bg-[#B9A0F3]/10 text-[#B9A0F3] border-[#B9A0F3]/25";
 
-  // Offer: shada, kintu applied er cheye ujjol (shobcheye bhalo status)
-  if (s === "offer") return "bg-white/20 text-white border-white/40";
+  // Offered: shada, shobcheye ujjol
+  if (s === "offered") return "bg-white/20 text-white border-white/40";
 
-  // Rejected: kono background nai, shudhu dhushor text
+  // Working: shobuj (final goal, tai solid border)
+  if (s === "working") return "bg-[#86E3A0]/15 text-[#86E3A0] border-[#86E3A0]/40";
+
+  // Rejected: lal
   if (s === "rejected") return "bg-rose-400/10 text-rose-300 border-rose-400/25";
 
-  // Ghosted: rejected er moto, kintu dashed border (fade out hoye gelo)
+  // Ghosted: dashed border (fade out hoye gelo)
   if (s === "ghosted") return "bg-transparent text-zinc-500 border-dashed border-white/20";
 
   return "bg-white/5 text-zinc-400 border-white/10";
@@ -197,7 +211,7 @@ export function ApplicationsView({
 
     try {
       const res = await fetch(
-        buildUrl(nextPage, { search, status, jobType,jobNature, sort }),
+        buildUrl(nextPage, { search, status, jobType, jobNature, sort }),
       );
       const data = await res.json();
 
@@ -215,29 +229,29 @@ export function ApplicationsView({
   // ---------------------------------------------------------- //
   function handleStatusChange(value: string) {
     setStatus(value);
-    loadFirstPage({ search, status: value, jobType,jobNature, sort });
+    loadFirstPage({ search, status: value, jobType, jobNature, sort });
   }
 
   function handleJobTypeChange(value: string) {
     setJobType(value);
-    loadFirstPage({ search, status, jobType: value,jobNature, sort });
+    loadFirstPage({ search, status, jobType: value, jobNature, sort });
   }
 
   function handleJobNatureChange(value: string) {
     setJobNature(value);
-    loadFirstPage({ search, status, jobType,jobNature: value, sort });
+    loadFirstPage({ search, status, jobType, jobNature: value, sort });
   }
 
   function handleSortChange() {
     const newSort = sort === "desc" ? "asc" : "desc";
     setSort(newSort);
-    loadFirstPage({ search, status, jobType,jobNature, sort: newSort });
+    loadFirstPage({ search, status, jobType, jobNature, sort: newSort });
   }
 
   function handleSearch() {
     const text = searchInput.trim();
     setSearch(text);
-    loadFirstPage({ search: text, status, jobType,jobNature, sort });
+    loadFirstPage({ search: text, status, jobType, jobNature, sort });
   }
 
   function handleReset() {
@@ -246,7 +260,7 @@ export function ApplicationsView({
     setStatus("all");
     setJobType("all");
     setSort("desc");
-    loadFirstPage({ search: "", status: "all", jobType: "all",jobNature: "all", sort: "desc" });
+    loadFirstPage({ search: "", status: "all", jobType: "all", jobNature: "all", sort: "desc" });
   }
 
 
