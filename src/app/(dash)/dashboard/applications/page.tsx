@@ -22,7 +22,7 @@ export default async function ApplicationsPage() {
   return (
     <div className="px-4 pb-24 pt-6 sm:px-6 sm:pb-10 sm:pt-10 lg:px-8">
       <div className="mb-6">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+        <h1 className="text-xl sm:text-2xl font-bold  text-white">
           All Applications
         </h1>
         <p className="mt-1 text-sm text-zinc-400">

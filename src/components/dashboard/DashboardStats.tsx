@@ -12,7 +12,7 @@ function StatCard({ label, value }: { label: string; value: string }) {
 export function DashboardStats({ stats }: { stats: ApplicationStats }) {
   return (
     <div className="mb-6">
-      <h1 className="text-2xl font-semibold text-white">Dashboard</h1>
+      <h1 className="text-xl sm:text-2xl font-bold  text-white">Dashboard</h1>
       <p className="mt-1 text-sm text-zinc-400">An overview of your job search.</p>
 
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">

@@ -241,7 +241,7 @@ export function DashboardNav({ user }: { user: SidebarUser }) {
       {/* Right: Application Button & User Avatar */}
       <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
         {/* Add Application Button */}
-        <div className="[&>button]:!mt-0 [&>button]:!h-8 sm:[&>button]:!h-9 [&>button]:!w-8 sm:[&>button]:!w-auto [&>button]:!p-0 sm:[&>button]:!px-3.5 [&>button]:text-xs sm:[&>button]:text-sm [&>button>span]:hidden sm:[&>button>span]:inline shrink-0">
+        <div className="[&>button]:mt-0! [&>button]:h-8! sm:[&>button]:h-9! [&>button]:w-8! sm:[&>button]:w-auto! [&>button]:p-0! sm:[&>button]:px-3.5! [&>button]:text-xs sm:[&>button]:text-sm [&>button>span]:hidden sm:[&>button>span]:inline shrink-0">
           <NewApplicationModal />
         </div>
 

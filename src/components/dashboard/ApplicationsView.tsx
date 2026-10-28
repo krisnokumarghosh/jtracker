@@ -71,7 +71,7 @@ const selectPopover =
 
 // Dropdown item
 const selectItem =
-  "flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[11px] capitalize text-zinc-300 sm:text-xs outline-none transition-colors duration-100 hover:bg-white/10 data-focused:bg-white/10 data-selected:text-white";
+  "flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[12px] font-medium capitalize text-zinc-300 sm:text-md outline-none transition-colors duration-100 hover:bg-white/10 data-focused:bg-white/10 data-selected:text-white";
 
 /* ------------------------------------------------------------ */
 /* Choto choto helper function                                  */
