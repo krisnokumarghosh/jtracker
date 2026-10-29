@@ -51,6 +51,9 @@ const JOB_NATURE_OPTIONS = [
   "part-time",
   "internship",
   "intern & flexible",
+  "intern & Unpaid",
+  "intern & Full-time",
+  "unpaid",
   "contractual",
 ];
 const JOB_TYPE_OPTIONS = ["remote", "on-site", "hybrid"];
@@ -80,16 +83,20 @@ const errorClass = "text-xs text-red-400";
 function TextInput({
   label,
   isRequired,
+  isDisabled,
   type = "text",
   value,
   onChange,
+  className,
   placeholder,
 }: {
   label: string;
   isRequired?: boolean;
+  isDisabled? : boolean;
   type?: string;
   value: string;
   onChange: (v: string) => void;
+  className?: string;
   placeholder?: string;
 }) {
   return (
@@ -97,7 +104,8 @@ function TextInput({
       isRequired={isRequired}
       value={value}
       onChange={onChange}
-      className="flex flex-col gap-1.5"
+      className={` ${className} flex flex-col gap-1.5`}
+      isDisabled={isDisabled}
     >
       <Label className={labelClass}>
         {label} {isRequired && <span className="text-red-400">*</span>}
@@ -111,12 +119,14 @@ function TextInput({
 function DropdownField({
   label,
   placeholder,
+  isDisabled,
   options,
   value,
   onChange,
 }: {
   label: string;
   placeholder: string;
+  isDisabled?: boolean;
   options: string[];
   value: string | null;
   onChange: (v: string | null) => void;
@@ -127,6 +137,7 @@ function DropdownField({
       value={value}
       onChange={(v: Key | Key[] | null) => onChange((v as string) ?? null)}
       className="flex flex-col gap-1.5"
+      isDisabled={isDisabled}
     >
       <Label className={labelClass}>{label}</Label>
       <Select.Trigger className={triggerClass}>
@@ -536,6 +547,7 @@ export function NewApplicationModal() {
                       label="Min salary"
                       type="number"
                       value={minSalary}
+                      isDisabled={jobNature === "unpaid" || jobNature === "intern & unpaid"}
                       onChange={setMinSalary}
                       placeholder="40000"
                     />
@@ -544,6 +556,7 @@ export function NewApplicationModal() {
                       label="Max salary"
                       type="number"
                       value={maxSalary}
+                      isDisabled={jobNature === "unpaid" || jobNature === "intern & unpaid"}
                       onChange={setMaxSalary}
                       placeholder="60000"
                     />
@@ -551,6 +564,7 @@ export function NewApplicationModal() {
                     <DropdownField
                       label="Currency"
                       placeholder="Select currency"
+                      isDisabled={jobNature === "unpaid" || jobNature === "intern & unpaid"}
                       options={CURRENCY_OPTIONS}
                       value={currency}
                       onChange={setCurrency}
@@ -561,6 +575,7 @@ export function NewApplicationModal() {
                       placeholder="Select Type"
                       options={SALLARY_TYPE_OPTIONS}
                       value={sallaryType}
+                      isDisabled={jobNature === "unpaid" || jobNature === "intern & unpaid"}
                       onChange={setSallarytype}
                     />
 

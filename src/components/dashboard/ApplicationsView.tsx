@@ -44,6 +44,9 @@ const JOB_NATURE_OPTIONS = [
   "part-time",
   "internship",
   "intern & flexible",
+  "intern & Unpaid",
+  "intern & Full-time",
+  "unpaid",
   "contractual",
 ];
 
@@ -197,7 +200,7 @@ export function ApplicationsView({
       setHasMore(data.hasMore);
       setPage(1);
     } catch (error) {
-      errorToast("Failed to load applications");
+      errorToast( "Failed to load applications");
     }
     setIsLoading(false);
   }
