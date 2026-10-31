@@ -80,11 +80,7 @@ const PlugIcon = () => (
     </Icon>
 );
 
-const SparkIcon = () => (
-    <Icon>
-        <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18" />
-    </Icon>
-);
+
 
 const SheetIcon = () => (
     <Icon>
@@ -412,7 +408,7 @@ export function ClaudeIntegration({
                                             New jobs are added to your sheet
                                         </p>
                                         <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                                            <Chip size="sm" variant="tertiary">
+                                            <Chip  className="bg-[#F7E78F]/10 text-[#F7E78F] border-[#F7E78F]/25">
                                                 Tab: {sheet.sheetTab}
                                             </Chip>
                                             <span className="truncate font-mono text-[11px] text-zinc-500">
