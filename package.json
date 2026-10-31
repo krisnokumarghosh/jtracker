@@ -13,15 +13,19 @@
     "@gravity-ui/icons": "^2.22.0",
     "@heroui/react": "^3.2.6",
     "@heroui/styles": "^3.2.6",
+    "@modelcontextprotocol/server": "^2.4.0",
     "better-auth": "^1.7.5",
+    "googleapis": "^189.0.0",
     "gsap": "^3.15.0",
+    "mcp-handler": "^2.3.0",
     "mongodb": "^7.6.0",
     "next": "^16.4.2",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-icons": "^5.7.0",
     "recharts": "^3.10.1",
-    "robot-heads": "^0.3.0"
+    "robot-heads": "^0.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

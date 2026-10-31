@@ -12,6 +12,7 @@ import {
   BriefcaseFill,
   Calendar,
   CommentFill,
+  Gear,
   HouseFill,
 } from "@gravity-ui/icons";
 import { NewApplicationModal } from "./NewApplicationModal";
@@ -46,6 +47,10 @@ const LogoutIcon = ({ className }: { className?: string }) => (
   <ArrowRightFromSquare className={className} />
 );
 
+const SettingsIcon = ({ className }: { className?: string }) => (
+  <Gear className={className} />
+);
+
 /* ------------------------------------------------------------------ */
 /* Nav                                                                 */
 /* ------------------------------------------------------------------ */
@@ -59,6 +64,7 @@ const NAV_ITEMS = [
   },
   { label: "Interviews", href: "/dashboard/interviews", icon: ChatIcon },
   { label: "Calendar", href: "/dashboard/calendar", icon: CalendarIcon },
+  { label: "Settings", href: "/dashboard/settings", icon: SettingsIcon },
 ];
 
 // Mobile bottom bar e shudhu prothom 3 ta page. Onno page chaile ekhane change koro.
