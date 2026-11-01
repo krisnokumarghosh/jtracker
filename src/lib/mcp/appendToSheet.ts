@@ -4,10 +4,26 @@ import { google } from "googleapis";
 // Column order: Date, Company, Position, Status, Job Nature, Job Type,
 //               Location, Salary, Currency, Applied Via, Job URL   (A theke K)
 
+// Private key-ke shobkhetre-i thik format-e ane:
+//  - Vercel-e bhul kore dewa shuru/shesh-er " ba ' bad dey
+//  - "\n" (duita akkhor) ke asol notun line-e bodle
+//  - asol notun line thakleo kono shomoshya nai
+function normalizePrivateKey(raw: string) {
+  let key = raw.trim();
+
+  const hasDoubleQuotes = key.startsWith('"') && key.endsWith('"');
+  const hasSingleQuotes = key.startsWith("'") && key.endsWith("'");
+  if (hasDoubleQuotes || hasSingleQuotes) {
+    key = key.slice(1, -1);
+  }
+
+  return key.replace(/\\n/g, "\n");
+}
+
 // Service account diye Google Sheets client banay.
-// (Eta tomar nijer account, shob user-er sheet eikhane share kora hoy)
+// (Eta tomar nijer robot account, shob user-er sheet eikhane share kora hoy)
 function getSheetsClient() {
-  const email = process.env.GOOGLE_CLIENT_EMAIL;
+  const email = process.env.GOOGLE_CLIENT_EMAIL?.trim();
   const privateKey = process.env.GOOGLE_PRIVATE_KEY;
 
   if (!email || !privateKey) {
@@ -16,12 +32,22 @@ function getSheetsClient() {
 
   const auth = new google.auth.JWT({
     email,
-    // .env-e newline "\n" text hishebe thake, ekhane asol newline banai
-    key: privateKey.replace(/\\n/g, "\n"),
+    key: normalizePrivateKey(privateKey),
     scopes: ["https://www.googleapis.com/auth/spreadsheets"],
   });
 
   return google.sheets({ version: "v4", auth });
+}
+
+// Google-er error theke HTTP status (403, 404...) ber kore
+function getErrorStatus(error: unknown): number | undefined {
+  const e = error as {
+    code?: number | string;
+    status?: number;
+    response?: { status?: number };
+  };
+  const code = typeof e?.code === "number" ? e.code : undefined;
+  return e?.response?.status ?? e?.status ?? code;
 }
 
 // Sheet-er shesh-e ekta notun row jog kore
@@ -52,9 +78,27 @@ export async function checkSheetAccess(sheetId: string, tab: string) {
       fields: "sheets.properties.title",
     });
     titles = (res.data.sheets ?? []).map((s) => s.properties?.title ?? "");
-  } catch {
+  } catch (error) {
+    // Asol error server-er log-e thake (Vercel logs-e dekha jay)
+    console.error("checkSheetAccess error:", error);
+
+    const status = getErrorStatus(error);
+    const message = error instanceof Error ? error.message : "";
+
+    if (message.includes("has not been used") || message.includes("is disabled")) {
+      throw new Error("Google Sheets API is not enabled in the Google Cloud project.");
+    }
+    if (status === 404) {
+      throw new Error("Sheet not found. Check the Sheet URL or ID.");
+    }
+    if (status === 403) {
+      throw new Error(
+        "Access denied. Share the sheet with the email shown below as Editor.",
+      );
+    }
+    // Baki shob (vul key, invalid_grant...) server-er setup-er shomoshya
     throw new Error(
-      "Cannot open this sheet. Check the Sheet ID and make sure you shared it with the email shown below as Editor.",
+      "Google login failed on the server. The site owner must check GOOGLE_CLIENT_EMAIL and GOOGLE_PRIVATE_KEY.",
     );
   }
 
