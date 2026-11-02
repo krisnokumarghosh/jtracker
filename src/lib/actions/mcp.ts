@@ -6,15 +6,50 @@ import {
   createMcpToken,
   revokeMcpToken,
   saveSheetSettings,
+  updateSheetPattern,
   removeSheetSettings,
 } from "../db/mcpSettings";
 import { checkSheetAccess } from "../mcp/appendToSheet";
+import {
+  MAX_COLUMNS,
+  parsePattern,
+  SheetColumn,
+} from "../constants/sheetColumns";
 
 // User puro sheet URL paste korle tar bhitor theke ID ber kore.
 // Shudhu ID dileo kaj kore.
 function extractSheetId(input: string) {
   const match = input.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
   return match ? match[1] : input.trim();
+}
+
+// User-er likha column order thik ache kina dekhe.
+// Thik hole column-er list, na hole bhalo error message dey.
+function checkPattern(
+  text: string,
+): { ok: true; columns: SheetColumn[] } | { ok: false; error: string } {
+  const parsed = parsePattern(text);
+
+  if (parsed.items.length === 0) {
+    return { ok: false, error: "Please write your sheet's column order." };
+  }
+  if (parsed.unknown.length > 0) {
+    return {
+      ok: false,
+      error: `Could not understand: ${parsed.unknown.join(", ")}. Use names like Date, Company, Job link, Status, Position.`,
+    };
+  }
+  if (parsed.duplicates.length > 0) {
+    return {
+      ok: false,
+      error: `These columns are repeated: ${parsed.duplicates.join(", ")}.`,
+    };
+  }
+  if (parsed.items.length > MAX_COLUMNS) {
+    return { ok: false, error: `Too many columns. The limit is ${MAX_COLUMNS}.` };
+  }
+
+  return { ok: true, columns: parsed.columns };
 }
 
 // Notun connection URL banay. Purono URL bondho hoye jay.
@@ -37,8 +72,12 @@ export const revokeMcpUrl = async () => {
   return { success: true as const };
 };
 
-// Optional: user-er nijer Google Sheet connect kora
-export const connectSheet = async (sheetInput: string, tab: string) => {
+// Optional: user-er nijer Google Sheet ar tar column order connect kora
+export const connectSheet = async (
+  sheetInput: string,
+  tab: string,
+  patternText: string,
+) => {
   const user = await getUserSession();
   if (!user) return { success: false as const, error: "Unauthorized" };
 
@@ -49,7 +88,13 @@ export const connectSheet = async (sheetInput: string, tab: string) => {
     return { success: false as const, error: "Please enter your Google Sheet URL or ID" };
   }
 
-  // Save korar age check: sheet khola jay kina, tab ache kina
+  // Column order age check
+  const pattern = checkPattern(patternText);
+  if (!pattern.ok) {
+    return { success: false as const, error: pattern.error };
+  }
+
+  // Save korar age test: sheet khola jay kina, tab ache kina, robot Editor kina
   try {
     await checkSheetAccess(sheetId, sheetTab);
   } catch (error) {
@@ -59,8 +104,32 @@ export const connectSheet = async (sheetInput: string, tab: string) => {
     };
   }
 
-  await saveSheetSettings(user.id, { sheetId, sheetTab });
-  return { success: true as const, sheetId, sheetTab };
+  await saveSheetSettings(user.id, {
+    sheetId,
+    sheetTab,
+    sheetPattern: pattern.columns,
+  });
+
+  return {
+    success: true as const,
+    sheetId,
+    sheetTab,
+    sheetPattern: pattern.columns,
+  };
+};
+
+// Sheet connect kora obosthay shudhu column order bodlay
+export const changeSheetPattern = async (patternText: string) => {
+  const user = await getUserSession();
+  if (!user) return { success: false as const, error: "Unauthorized" };
+
+  const pattern = checkPattern(patternText);
+  if (!pattern.ok) {
+    return { success: false as const, error: pattern.error };
+  }
+
+  await updateSheetPattern(user.id, pattern.columns);
+  return { success: true as const, sheetPattern: pattern.columns };
 };
 
 export const disconnectSheet = async () => {

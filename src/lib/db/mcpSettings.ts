@@ -2,6 +2,7 @@
 // Claude connection token + user-er optional Google Sheet setting
 import { createHash, randomBytes } from "crypto";
 import { db } from "@/lib/db/mongodb";
+import { DEFAULT_PATTERN, SheetColumn } from "@/lib/constants/sheetColumns";
 
 const mcpTokens = db.collection("mcpTokens");
 const userSettings = db.collection("userSettings");
@@ -44,7 +45,11 @@ export async function revokeMcpToken(userId: string) {
 /* Optional Google Sheet                                               */
 /* ------------------------------------------------------------------ */
 
-export type SheetSettings = { sheetId: string; sheetTab: string };
+export type SheetSettings = {
+  sheetId: string;
+  sheetTab: string;
+  sheetPattern: SheetColumn[]; // sheet-er column order, jemon ["date","company","jobUrl",...]
+};
 
 // User sheet connect kore thakle setting dey, noile null
 export async function getSheetSettings(
@@ -52,17 +57,31 @@ export async function getSheetSettings(
 ): Promise<SheetSettings | null> {
   const doc = await userSettings.findOne({ userId });
   if (!doc?.sheetId) return null;
-  return { sheetId: doc.sheetId as string, sheetTab: (doc.sheetTab as string) || "Sheet1" };
+
+  // Purono connection-e pattern nai, tai default order
+  const saved = doc.sheetPattern as SheetColumn[] | undefined;
+  const hasPattern = Array.isArray(saved) && saved.length > 0;
+
+  return {
+    sheetId: doc.sheetId as string,
+    sheetTab: (doc.sheetTab as string) || "Sheet1",
+    sheetPattern: hasPattern ? saved : DEFAULT_PATTERN,
+  };
 }
 
 export async function saveSheetSettings(userId: string, settings: SheetSettings) {
   await userSettings.updateOne({ userId }, { $set: settings }, { upsert: true });
 }
 
+// Shudhu column order bodlay, sheet ID ar tab ager moto thake
+export async function updateSheetPattern(userId: string, pattern: SheetColumn[]) {
+  await userSettings.updateOne({ userId }, { $set: { sheetPattern: pattern } });
+}
+
 export async function removeSheetSettings(userId: string) {
   await userSettings.updateOne(
     { userId },
-    { $unset: { sheetId: "", sheetTab: "" } },
+    { $unset: { sheetId: "", sheetTab: "", sheetPattern: "" } },
   );
 }
 

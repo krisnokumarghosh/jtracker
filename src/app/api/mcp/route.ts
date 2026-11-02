@@ -32,6 +32,12 @@ const addApplicationSchema = z.object({
   maxSalary: z.number().optional(),
   currency: z.enum(CURRENCY_OPTIONS).optional(),
   sallaryType: z.enum(SALLARY_TYPE_OPTIONS).optional(),
+  dateApplied: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
+    .describe(
+      "The application date in YYYY-MM-DD format. ALWAYS send this. Use today's date from your context as the default. Only use a different date if the user explicitly says they applied on a specific different date (e.g. 'I applied last Monday').",
+    ),
   additionalDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
@@ -52,6 +58,7 @@ const toolDescription = [
   "Note: jobNature is the employment kind (full-time, internship, unpaid...). jobType is the work place (remote/on-site/hybrid).",
   "Use status 'applied' unless the user clearly says the application is at another stage.",
   "If the job is unpaid, do not send any salary fields.",
+  "Always send dateApplied using today's date from your context (YYYY-MM-DD). Only use a different date if the user explicitly says they applied on a different date.",
   "Only send additionalDate/additionalTime if the user explicitly gives an interview or follow-up date.",
 ].join(" ");
 

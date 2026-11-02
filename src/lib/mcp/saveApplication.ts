@@ -18,15 +18,16 @@ export type McpApplicationInput = {
   maxSalary?: number;
   currency?: string;
   sallaryType?: string;
+  dateApplied?: string;    // Claude always sends this from its context. Fallback: UTC today.
   additionalDate?: string; // "2026-11-05"
   additionalTime?: string; // "15:00" ba "15:00:00"
   additionalNote?: string;
 };
 
-// Aj-er tarikh "2026-10-24" format e, Dhaka-r shomoy onujayi
-// (server UTC te thakleo tarikh jeno ek din age/pore na hoy)
-function todayInDhaka() {
-  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+// Safety fallback only — Claude should always send dateApplied from its own context.
+// Using UTC so the server timezone never influences the result.
+function todayUtc() {
+  return new Date().toISOString().slice(0, 10); // "2026-11-02"
 }
 
 // Form-er TimeField "15:00:00" format e save kore, tai "15:00" ke "15:00:00" banai
@@ -65,11 +66,13 @@ export async function saveApplication(userId: string, input: McpApplicationInput
   const unpaid = isUnpaid(input.jobNature);
 
   // Step 3: Form-er payload-er moto hubohu shape
+  // dateApplied: user jodi specific date bole (e.g. "I applied last Monday") taile sheta nao,
+  // noile ajker Dhaka date use koro.
   const doc: AddApplicationPayload = {
     userId,
     companyName: input.companyName.trim(),
     position: input.position?.trim() ?? "",
-    dateApplied: todayInDhaka(),
+    dateApplied: input.dateApplied ?? todayUtc(),
     additionalDate: input.additionalDate ?? null,
     additionalTime: normalizeTime(input.additionalTime),
     jobUrl,

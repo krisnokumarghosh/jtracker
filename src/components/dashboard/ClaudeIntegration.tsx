@@ -7,21 +7,34 @@ import {
     generateMcpUrl,
     revokeMcpUrl,
     connectSheet,
+    changeSheetPattern,
     disconnectSheet,
 } from "@/lib/actions/mcp";
+import {
+    FIELD_LABELS,
+    FIELD_ORDER,
+    DEFAULT_PATTERN_TEXT,
+    appendColumn,
+    isPatternValid,
+    parsePattern,
+    patternToText,
+    SheetColumn,
+} from "@/lib/constants/sheetColumns";
 import { errorToast, successToast } from "@/lib/toasts";
 import { BsClaude } from "react-icons/bs";
 
-type SheetInfo = { sheetId: string; sheetTab: string };
-
-// Sheet-er prothom row-e ei heading gulo thakte hobe (A theke K), ei order-e
+type SheetInfo = {
+    sheetId: string;
+    sheetTab: string;
+    sheetPattern: SheetColumn[];
+};
 
 /* ------------------------------------------------------------------ */
 /* Shared styles                                                       */
 /* ------------------------------------------------------------------ */
 
 const cardClass =
-    "relative overflow-hidden rounded-2xl border border-white/10 bg-white/3 p-6";
+    "relative w-full overflow-hidden rounded-2xl border border-white/10 bg-white/3 p-6";
 const labelClass = "text-xs font-medium text-zinc-400";
 const inputClass =
     "w-full rounded-xl border border-white/10 bg-[#161616] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none transition-colors focus:border-white/30";
@@ -32,6 +45,8 @@ const primaryBtn =
 // Halka secondary button
 const softBtn =
     "rounded-xl border border-white/10 bg-white/5 px-4 font-medium text-zinc-200 hover:bg-white/10";
+const dangerHover =
+    "hover:border-rose-400/30 hover:bg-rose-400/10 hover:text-rose-300";
 
 /* ------------------------------------------------------------------ */
 /* Tiny icons (extra package lage na)                                  */
@@ -145,7 +160,6 @@ function CardHeader({
         </div>
     );
 }
-
 // Numbered step, majhkhane line diye jora
 function Step({
     n,
@@ -177,6 +191,109 @@ function Step({
 }
 
 
+// Sheet-er column order-er chip-er shari: A · Date, B · Company name ...
+function PatternChips({ pattern }: { pattern: SheetColumn[] }) {
+    return (
+        <div className="flex flex-wrap gap-1.5">
+            {pattern.map((column, i) => (
+                <Chip key={`${i}-${column}`}  className="bg-[#F7E78F]/10 text-[#F7E78F] border-[#F7E78F]/25">
+                    {String.fromCharCode(65 + i)} ·{" "}
+                    {column === "skip" ? "Blank" : FIELD_LABELS[column]}
+                </Chip>
+            ))}
+        </div>
+    );
+}
+
+// User-er likha column order-er input + live preview + "tap to add" chip
+function PatternEditor({
+    id,
+    value,
+    onChange,
+}: {
+    id: string;
+    value: string;
+    onChange: (v: string) => void;
+}) {
+    const parsed = parsePattern(value);
+    const used = new Set(parsed.items.map((item) => item.column));
+
+    return (
+        <div className="mt-3 space-y-3">
+            <div className="space-y-1.5">
+                <label className={labelClass} htmlFor={id}>
+                    Your column order (left to right, separated by commas)
+                </label>
+                <textarea
+                    id={id}
+                    rows={2}
+                    value={value}
+                    onChange={(e) => onChange(e.target.value)}
+                    placeholder="Date, Company name, Job link, Where you found the job, Status, Position"
+                    className={`${inputClass} resize-none`}
+                />
+            </div>
+
+            {/* Live preview: Claude ei order-e likhbe */}
+            {parsed.items.length > 0 && (
+                <div className="space-y-1.5">
+                    <p className="text-zinc-500">Claude will fill your sheet like this:</p>
+                    <div className="flex flex-wrap gap-1.5">
+                        {parsed.items.map((item, i) => {
+                            const letter = String.fromCharCode(65 + i);
+
+                            if (!item.column) {
+                                return (
+                                    <Chip
+                                        key={`${i}-${item.token}`}
+                                        color="danger"
+                                        variant="soft"
+                                    >
+                                        {letter} · ? {item.token}
+                                    </Chip>
+                                );
+                            }
+                            if (item.duplicate) {
+                                return (
+                                    <Chip
+                                        key={`${i}-${item.token}`}
+                                        size="sm"
+                                        color="danger"
+                                        variant="soft"
+                                    >
+                                        {letter} · repeated: {item.token}
+                                    </Chip>
+                                );
+                            }
+                            return (
+                                <Chip key={`${i}-${item.token}`}   className="bg-[#F7E78F]/10 text-[#F7E78F] border-[#F7E78F]/25">
+                                    {letter} ·{" "}
+                                    {item.column === "skip" ? "Blank" : FIELD_LABELS[item.column]}
+                                </Chip>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
+            {parsed.unknown.length > 0 && (
+                <p className="text-rose-300">
+                    Could not understand: {parsed.unknown.join(", ")}. Tap a name below
+                    or use words like Date, Company, Link, Status, Position.
+                </p>
+            )}
+            {parsed.duplicates.length > 0 && (
+                <p className="text-rose-300">
+                    Each column can be used once. Repeated: {parsed.duplicates.join(", ")}.
+                </p>
+            )}
+
+          
+            
+        </div>
+    );
+}
+
 /* ------------------------------------------------------------------ */
 /* Main component                                                      */
 /* ------------------------------------------------------------------ */
@@ -200,7 +317,16 @@ export function ClaudeIntegration({
     const [sheet, setSheet] = useState<SheetInfo | null>(initialSheet);
     const [sheetInput, setSheetInput] = useState("");
     const [tabInput, setTabInput] = useState("Sheet1");
+    const [patternInput, setPatternInput] = useState(DEFAULT_PATTERN_TEXT);
     const [isSheetWorking, setIsSheetWorking] = useState(false);
+    const [emailCopied, setEmailCopied] = useState(false);
+
+    // Connect kora sheet-er column order bodlanor state
+    const [isEditingPattern, setIsEditingPattern] = useState(false);
+    const [editPatternInput, setEditPatternInput] = useState("");
+
+    const connectPatternValid = isPatternValid(parsePattern(patternInput));
+    const editPatternValid = isPatternValid(parsePattern(editPatternInput));
 
     // Clipboard-e copy kore, 2 second por "Copied" abar "Copy" kore dey
     async function copyText(text: string, setFlag: (v: boolean) => void) {
@@ -265,11 +391,41 @@ export function ClaudeIntegration({
     async function handleConnectSheet() {
         setIsSheetWorking(true);
         try {
-            const res = await connectSheet(sheetInput, tabInput);
+            const res = await connectSheet(sheetInput, tabInput, patternInput);
             if (res.success) {
-                setSheet({ sheetId: res.sheetId, sheetTab: res.sheetTab });
+                setSheet({
+                    sheetId: res.sheetId,
+                    sheetTab: res.sheetTab,
+                    sheetPattern: res.sheetPattern,
+                });
                 setSheetInput("");
                 successToast("Google Sheet connected");
+            } else {
+                errorToast(res.error);
+            }
+        } catch {
+            errorToast("Something went wrong. Please try again.");
+        } finally {
+            setIsSheetWorking(false);
+        }
+    }
+
+    function startEditPattern() {
+        if (!sheet) return;
+        setEditPatternInput(patternToText(sheet.sheetPattern));
+        setIsEditingPattern(true);
+    }
+
+    async function handleSavePattern() {
+        if (!sheet) return;
+
+        setIsSheetWorking(true);
+        try {
+            const res = await changeSheetPattern(editPatternInput);
+            if (res.success) {
+                setSheet({ ...sheet, sheetPattern: res.sheetPattern });
+                setIsEditingPattern(false);
+                successToast("Column order saved");
             } else {
                 errorToast(res.error);
             }
@@ -286,6 +442,7 @@ export function ClaudeIntegration({
             const res = await disconnectSheet();
             if (res.success) {
                 setSheet(null);
+                setIsEditingPattern(false);
                 successToast("Google Sheet disconnected");
             } else {
                 errorToast(res.error);
@@ -298,9 +455,9 @@ export function ClaudeIntegration({
     }
 
     return (
-        <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className=" flex flex-col gap-10 items-start  ">
             {/* ================= Claude connection ================= */}
-            <section className={cardClass}>
+           <section className={cardClass}>
 
                 <div className="relative">
                     <CardHeader
@@ -391,50 +548,129 @@ export function ClaudeIntegration({
                             icon={<SheetIcon />}
                             tileClass="border-[#F7E78F]/30 bg-[#F7E78F]/10 text-[#F7E78F]"
                             title="Google Sheet"
-                            badge="(Optional)"
                             description="Also add every saved job as a new row in your own Google Sheet."
                             connected={!!sheet}
                         />
 
                         {sheet ? (
                             /* ---------- Connected ---------- */
-                            <div className="mt-7 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#161616] p-4">
-                                <div className="flex min-w-0 items-center gap-3">
-                                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-zinc-300">
-                                        <SheetIcon />
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-medium text-zinc-100">
-                                            New jobs are added to your sheet
-                                        </p>
-                                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                                            <Chip  className="bg-[#F7E78F]/10 text-[#F7E78F] border-[#F7E78F]/25">
-                                                Tab: {sheet.sheetTab}
-                                            </Chip>
-                                            <span className="truncate font-mono text-[11px] text-zinc-500">
-                                                {sheet.sheetId.slice(0, 10)}…
-                                            </span>
+                            <div className="mt-7 space-y-4">
+                                <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#161616] p-4">
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-zinc-300">
+                                            <SheetIcon />
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-medium text-zinc-100">
+                                                New jobs are added to your sheet
+                                            </p>
+                                            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                                                <Chip  className="bg-[#F7E78F]/10 text-[#F7E78F] border-[#F7E78F]/25">
+                                                    Tab: {sheet.sheetTab}
+                                                </Chip>
+                                                <span className="truncate font-mono text-[11px] text-zinc-500">
+                                                    {sheet.sheetId.slice(0, 10)}…
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
+                                    <Button
+                                        size="sm"
+                                        variant="tertiary"
+                                        onPress={handleDisconnectSheet}
+                                        isPending={isSheetWorking}
+                                        className={`${softBtn} shrink-0 ${dangerHover}`}
+                                    >
+                                        Disconnect
+                                    </Button>
                                 </div>
-                                <Button
-                                    size="sm"
-                                    variant="tertiary"
-                                    onPress={handleDisconnectSheet}
-                                    isPending={isSheetWorking}
-                                    className={`${softBtn} shrink-0 hover:border-rose-400/30 hover:bg-rose-400/10 hover:text-rose-300`}
-                                >
-                                    Disconnect
-                                </Button>
+
+                                {/* Column order */}
+                                <div className="rounded-xl border border-white/10 bg-[#161616] p-4">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <p className="text-sm font-medium text-zinc-100">
+                                            Column order
+                                        </p>
+                                        {!isEditingPattern && (
+                                            <Button
+                                                size="sm"
+                                                variant="tertiary"
+                                                onPress={startEditPattern}
+                                                className={softBtn}
+                                            >
+                                                Edit order
+                                            </Button>
+                                        )}
+                                    </div>
+
+                                    {isEditingPattern ? (
+                                        <div className="text-xs leading-relaxed text-zinc-400">
+                                            <PatternEditor
+                                                id="edit-pattern"
+                                                value={editPatternInput}
+                                                onChange={setEditPatternInput}
+                                            />
+                                            <div className="mt-4 flex flex-wrap gap-2.5">
+                                                <Button
+                                                    variant="primary"
+                                                    onPress={handleSavePattern}
+                                                    isPending={isSheetWorking}
+                                                    isDisabled={!editPatternValid}
+                                                    className={primaryBtn}
+                                                >
+                                                    Save order
+                                                </Button>
+                                                <Button
+                                                    variant="tertiary"
+                                                    onPress={() => setIsEditingPattern(false)}
+                                                    isDisabled={isSheetWorking}
+                                                    className={softBtn}
+                                                >
+                                                    Cancel
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="mt-3">
+                                            <PatternChips pattern={sheet.sheetPattern} />
+                                        </div>
+                                    )}
+                                </div>
                             </div>
                         ) : (
                             /* ---------- Not connected: 3 step ---------- */
                             <ol className="mt-7">
+                                <Step n={1} title="Share your sheet with our robot account">
+                                    In Google Sheets click <span className="text-zinc-200">Share</span>,
+                                    add this email as <span className="text-zinc-200">Editor</span>:
+                                    <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-white/10 bg-[#0f0f0f] py-1.5 pl-3 pr-1.5">
+                                        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-zinc-300">
+                                            {serviceAccountEmail}
+                                        </span>
+                                        <Button
+                                            size="sm"
+                                            variant="tertiary"
+                                            isIconOnly
+                                            aria-label="Copy robot email"
+                                            onPress={() => copyText(serviceAccountEmail, setEmailCopied)}
+                                            className="rounded-md bg-white/5 text-zinc-200 hover:bg-white/10"
+                                        >
+                                            {emailCopied ? <CheckIcon /> : <CopyIcon />}
+                                        </Button>
+                                    </div>
+                                </Step>
 
+                                <Step n={2} title="Write your column order">
+                                    Type the columns of your sheet from left to right. Claude
+                                    fills your sheet in exactly this order.
+                                    <PatternEditor
+                                        id="connect-pattern"
+                                        value={patternInput}
+                                        onChange={setPatternInput}
+                                    />
+                                </Step>
 
-
-
-                                <Step n={1} title="Paste your sheet link and connect" isLast>
+                                <Step n={3} title="Paste your sheet link and connect" isLast>
                                     <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_9rem]">
                                         <div className="space-y-1.5">
                                             <label className={labelClass} htmlFor="sheet-url">
@@ -466,7 +702,7 @@ export function ClaudeIntegration({
                                         variant="primary"
                                         onPress={handleConnectSheet}
                                         isPending={isSheetWorking}
-                                        isDisabled={!sheetInput.trim()}
+                                        isDisabled={!sheetInput.trim() || !connectPatternValid}
                                         className={`${primaryBtn} mt-4`}
                                     >
                                         {isSheetWorking ? "Checking sheet..." : "Connect sheet"}
