@@ -4,6 +4,7 @@ import { getSheetSettings } from "@/lib/db/mcpSettings";
 import { AddApplicationPayload } from "@/lib/dataInterfase/application";
 import { isUnpaid } from "@/lib/constants/applicationOptions";
 import { appendToSheet } from "./appendToSheet";
+import { SheetColumn } from "@/lib/constants/sheetColumns";
 
 export type McpApplicationInput = {
   companyName: string;
@@ -52,6 +53,40 @@ function salaryText(
   return sallaryType ? `${text} / ${sallaryType}` : text;
 }
 
+// User-er chosen column order onujayi sheet-er ekta row banay.
+//
+// "pattern" holo user-er chosen order, jemon: ["company", "date", "status"]
+// "doc" holo save hoa job-er shob data
+//
+// Kaj: protita column-er naam dekhe, sei column-e ki value jabe seta ber kore.
+// Shob value ek shari-te saje, sheet-e sei shari row hishebe add hoy.
+function buildRow(pattern: SheetColumn[], doc: AddApplicationPayload): string[] {
+
+  // Column naam → sheet-e ki value jabe
+  const columnValues: Record<SheetColumn, string> = {
+    date:          doc.dateApplied,
+    company:       doc.companyName,
+    position:      doc.position,
+    status:        doc.status,
+    jobNature:     doc.jobNature,
+    jobType:       doc.jobType,
+    location:      doc.location,
+    salary:        salaryText(doc.minSalary, doc.maxSalary, doc.sallaryType),
+    currency:      doc.currency,
+    appliedVia:    doc.engagementWay,
+    jobUrl:        doc.jobUrl,
+    interviewDate: doc.additionalDate ?? "",
+    interviewTime: doc.additionalTime ?? "",
+    note:          doc.additionalNote,
+    skip:          "", // faka column
+  };
+
+  // Pattern-er order onujayi value gulo sazao
+  // jemon pattern = ["company", "date", "status"]
+  // tahole row = ["Google", "2026-11-02", "applied"]
+  return pattern.map((column) => columnValues[column]);
+}
+
 // userId ekhon parameter. Protita user-er nijer account-e save hoy.
 export async function saveApplication(userId: string, input: McpApplicationInput) {
   const jobUrl = input.jobUrl.trim();
@@ -67,7 +102,7 @@ export async function saveApplication(userId: string, input: McpApplicationInput
 
   // Step 3: Form-er payload-er moto hubohu shape
   // dateApplied: user jodi specific date bole (e.g. "I applied last Monday") taile sheta nao,
-  // noile ajker Dhaka date use koro.
+  // noile UTC today use koro (Claude always sends dateApplied from its own context).
   const doc: AddApplicationPayload = {
     userId,
     companyName: input.companyName.trim(),
@@ -98,23 +133,9 @@ export async function saveApplication(userId: string, input: McpApplicationInput
   }
 
   try {
-    await appendToSheet(
-      [
-        doc.dateApplied,
-        doc.companyName,
-        doc.position,
-        doc.status,
-        doc.jobNature,
-        doc.jobType,
-        doc.location,
-        salaryText(doc.minSalary, doc.maxSalary, doc.sallaryType),
-        doc.currency,
-        doc.engagementWay,
-        doc.jobUrl,
-      ],
-      sheetSettings.sheetId,
-      sheetSettings.sheetTab,
-    );
+    // sheetPattern onujayi row banai — user jei order-e column set koreche shei order-e lekha hoy
+    const row = buildRow(sheetSettings.sheetPattern, doc);
+    await appendToSheet(row, sheetSettings.sheetId, sheetSettings.sheetTab);
     return { result: "saved" as const, sheet: "updated" as const };
   } catch (error) {
     // Sheet fail korleo database-er data thakbe
