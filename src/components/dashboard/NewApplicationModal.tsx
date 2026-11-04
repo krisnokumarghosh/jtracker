@@ -28,7 +28,7 @@ import { authClient } from "@/lib/auth-client";
 import { AddApplicationPayload } from "@/lib/dataInterfase/application";
 import { createApplication } from "@/lib/actions/applications";
 import { createPortal } from "react-dom";
-import { errorToast, successToast } from "@/lib/toasts";
+import {successToast } from "@/lib/toasts";
 
 /* ------------------------------------------------------------------ */
 /* Dropdown option lists                                               */
@@ -36,6 +36,7 @@ import { errorToast, successToast } from "@/lib/toasts";
 
 const STATUS_OPTIONS = [
   "applied",
+  "re-applied",
   "second-phase",
   "third-phase",
   "interview",
@@ -381,7 +382,7 @@ export function NewApplicationModal() {
 
 
       if (!result?.acknowledged) {
-        setErrorMessage("Something went wrong. Please try again.");
+        setErrorMessage(result?.error || "Something went wrong. Please try again.");
         return;
       }
       successToast("Application Saved");

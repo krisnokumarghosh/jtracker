@@ -23,6 +23,7 @@ type Filters = {
 // karon filter ta exact match kore.
 const STATUS_OPTIONS = [
   "applied",
+  "re-applied",
   "second-phase",
   "third-phase",
   "interview",
@@ -107,6 +108,9 @@ function getStatusColor(status: string) {
 
   // Rejected: lal
   if (s === "rejected") return "bg-rose-400/10 text-rose-300 border-rose-400/25";
+
+  // Re-applied: peach/orange (abar chesta korchi, applied er ekta warm variant)
+  if (s === "re-applied") return "bg-[#F7B98F]/10 text-[#F7B98F] border-[#F7B98F]/25";
 
   // Ghosted: dashed border (fade out hoye gelo)
   if (s === "ghosted") return "bg-transparent text-zinc-500 border-dashed border-white/20";
@@ -200,7 +204,7 @@ export function ApplicationsView({
       setHasMore(data.hasMore);
       setPage(1);
     } catch (error) {
-      errorToast( "Failed to load applications");
+      errorToast("Failed to load applications");
     }
     setIsLoading(false);
   }

@@ -7,6 +7,7 @@
 
 export const STATUS_OPTIONS = [
   "applied",
+  "re-applied",
   "second-phase",
   "third-phase",
   "interview",

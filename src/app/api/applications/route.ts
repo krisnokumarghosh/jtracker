@@ -107,6 +107,48 @@ export async function POST(req: Request) {
     );
   }
 
+ const userId = user.id;
+
+  const findExisting = await applications.findOne({
+    userId,
+    jobUrl: body.jobUrl,
+  });
+
+  if (findExisting) {
+    // Duplicate, kintu user "re-applied" select koreche -> existing job update koro
+    if (body.status === "re-applied") {
+      const result = await applications.updateOne(
+        { _id: findExisting._id, userId },
+        {
+          $set: {
+            status: "re-applied",
+            dateApplied: body.dateApplied,
+            updatedAt: new Date(),
+          },
+        },
+      );
+
+      return NextResponse.json(
+        {
+          acknowledged: result.acknowledged,
+          insertedId: findExisting._id.toString(),
+          updated: true,
+        },
+        { status: 200 },
+      );
+    }
+
+    // Otherwise age-er moto warning
+    return NextResponse.json(
+      {
+        error:
+          "You already applied to this job. Select 're-applied' status to update it.",
+      },
+      { status: 409 },
+    );
+  }
+
+
   // 4. Save korar data. userId body theke na, login session theke
   const newApplication = {
     ...body,

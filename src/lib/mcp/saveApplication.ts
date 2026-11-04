@@ -37,6 +37,16 @@ function normalizeTime(time?: string) {
   return time.length === 5 ? `${time}:00` : time;
 }
 
+
+// "2026-11-02" -> "11-02-2026" (mm-dd-yyyy)
+// Date object use korchi na, jeno timezone-e din ek din ager/pore na hoy
+function formatSheetDate(date?: string | null) {
+  if (!date) return "";
+  const [year, month, day] = date.split("-");
+  if (!year || !month || !day) return date; // unexpected format hole jemon ache temon
+  return `${month}-${day}-${year}`;
+}
+
 // Sheet-er Salary column er text: "50000 - 80000 / Monthly"
 function salaryText(
   minSalary: number | null,
@@ -64,21 +74,21 @@ function buildRow(pattern: SheetColumn[], doc: AddApplicationPayload): string[] 
 
   // Column naam → sheet-e ki value jabe
   const columnValues: Record<SheetColumn, string> = {
-    date:          doc.dateApplied,
-    company:       doc.companyName,
-    position:      doc.position,
-    status:        doc.status,
-    jobNature:     doc.jobNature,
-    jobType:       doc.jobType,
-    location:      doc.location,
-    salary:        salaryText(doc.minSalary, doc.maxSalary, doc.sallaryType),
-    currency:      doc.currency,
-    appliedVia:    doc.engagementWay,
-    jobUrl:        doc.jobUrl,
-    interviewDate: doc.additionalDate ?? "",
+    date: formatSheetDate(doc.dateApplied),
+    company: doc.companyName,
+    position: doc.position,
+    status: doc.status,
+    jobNature: doc.jobNature,
+    jobType: doc.jobType,
+    location: doc.location,
+    salary: salaryText(doc.minSalary, doc.maxSalary, doc.sallaryType),
+    currency: doc.currency,
+    appliedVia: doc.engagementWay,
+    jobUrl: doc.jobUrl,
+    interviewDate: formatSheetDate(doc.additionalDate) ?? "",
     interviewTime: doc.additionalTime ?? "",
-    note:          doc.additionalNote,
-    skip:          "", // faka column
+    note: doc.additionalNote,
+    skip: "", // faka column
   };
 
   // Pattern-er order onujayi value gulo sazao
@@ -92,11 +102,28 @@ export async function saveApplication(userId: string, input: McpApplicationInput
   const jobUrl = input.jobUrl.trim();
 
   // Step 1: Ekii job duibar save hoy na (Claude retry korle duplicate hobe na)
+  // Step 1: Ekii job duibar save hoy na (Claude retry korle duplicate hobe na)
   const existing = await applications.findOne({ userId, jobUrl });
+
   if (existing) {
+    // User "re-applied" bolle existing job-er status update koro
+    if (input.status === "re-applied") {
+      await applications.updateOne(
+        { _id: existing._id, userId },
+        {
+          $set: {
+            status: "re-applied",
+            dateApplied: input.dateApplied ?? todayUtc(),
+            updatedAt: new Date(),
+          },
+        },
+      );
+
+      return { result: "updated" as const, sheet: "not-connected" as const };
+    }
+
     return { result: "duplicate" as const, sheet: "not-connected" as const };
   }
-
   // Step 2: Unpaid job-e salary thakbe na (tomar form-eo salary field disable hoy)
   const unpaid = isUnpaid(input.jobNature);
 

@@ -1,6 +1,19 @@
+export interface ExistingApplicationSummary {
+  _id: string;
+  companyName: string;
+  position: string;
+  dateApplied: string;
+  status: string;
+}
+
 export interface AddApplicationResponse {
-  acknowledged: boolean;
-  insertedId: string;
+  acknowledged?: boolean;
+  insertedId?: string;
+  existing?: boolean;
+  message?: string;
+  error?: string;
+  isReapplied?: boolean;
+  existingApplication?: ExistingApplicationSummary;
 }
 
 export interface AddApplicationPayload {
@@ -21,6 +34,7 @@ export interface AddApplicationPayload {
   jobNature: string;
   location: string;
   additionalNote: string;
+  confirmReapply?: boolean;
 }
 
 export interface Applications extends AddApplicationPayload {

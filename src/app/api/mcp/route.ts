@@ -23,7 +23,7 @@ const addApplicationSchema = z.object({
     .describe("Application stage. Use 'applied' unless the user says otherwise"),
   jobNature: z.enum(JOB_NATURE_OPTIONS).optional(),
   jobType: z.enum(JOB_TYPE_OPTIONS).optional(),
-  location: z.string().optional().describe("e.g. Dhaka, Bangladesh"),
+  location: z.string().optional().describe("The company location. e.g. Dhaka, Bangladesh"),
   engagementWay: z
     .string()
     .optional()
