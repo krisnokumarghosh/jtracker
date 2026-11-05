@@ -34,7 +34,7 @@ function ChartTooltip({
 
 function ChartOnly({ data }: { data: WeeklyPoint[] }) {
   return (
-    <div className="w-full focus:outline-none focus-visible:outline-none [&_*]:focus:outline-none [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none">
+    <div className="w-full focus:outline-none focus-visible:outline-none **:focus:outline-none [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none">
       <ResponsiveContainer width="100%" height={220}>
         <AreaChart
           accessibilityLayer={false}

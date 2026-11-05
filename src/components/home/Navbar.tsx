@@ -1,6 +1,5 @@
 "use client";
 
-import RoboHead from "@/lib/robo";
 import { Button } from "@heroui/react";
 import Link from "next/link";
 
@@ -8,9 +7,7 @@ export default function Navbar() {
   return (
     <div className="fixed inset-x-0 top-6 z-50 flex justify-center px-4 sm:px-6">
       <nav className="group flex w-full max-w-sm items-center gap-2 rounded-full border border-white/10 bg-white/10 px-4 py-2 shadow-lg shadow-black/20 backdrop-blur-xl transition-[max-width] duration-500 ease-out hover:max-w-120 sm:gap-3 lg:px-6 lg:py-3">
-      <span className="md:hidden">
-      <RoboHead  size={22} />
-      </span>
+
         <Link
           href={"/"}
           className="shrink-0 text-sm font-semibold text-white lg:text-base"

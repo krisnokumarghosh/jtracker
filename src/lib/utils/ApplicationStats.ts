@@ -29,8 +29,8 @@ export function calculateApplicationStats(list: ApplicationRow[]): ApplicationSt
     if (status === "interview completed") interviewCompletedCount++;
     if (status === "rejected") rejectedCount++;
 
-    // "applied" ar "ghosted" response na, baki shob response
-    if (status !== "applied" && status !== "ghosted" && status !== "") {
+    // "applied", "re-applied" ar "ghosted" response na, baki shob response
+    if (status !== "applied" && status !== "ghosted" && status !== "re-applied" && status !== "") {
       responseCount++;
     }
   }

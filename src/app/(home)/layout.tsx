@@ -1,4 +1,5 @@
 import Navbar from "@/components/home/Navbar";
+import Footer from "@/components/home/Footer";
 import React, { ReactNode } from "react";
 
 type PublicLayoutProps = {
@@ -7,9 +8,10 @@ type PublicLayoutProps = {
 
 const PublicLayout = ({ children }: PublicLayoutProps) => {
   return (
-    <div>
+    <div className="flex min-h-screen flex-col justify-between">
       <Navbar />
-      <main>{children}</main>
+      <main className="flex-1">{children}</main>
+      <Footer />
     </div>
   );
 };

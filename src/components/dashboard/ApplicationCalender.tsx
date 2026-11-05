@@ -95,7 +95,7 @@ export function ApplicationCalendar({
   return (
     // Clicking the card background (outside a cell) clears the active selection
     <div
-      className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 select-none [-webkit-tap-highlight-color:transparent]"
+      className="rounded-2xl border border-white/10 bg-white/3 p-5 select-none no-highlight"
       onClick={() => setActiveKey(null)}
     >
       {/* Card header */}
@@ -185,7 +185,7 @@ export function ApplicationCalendar({
                 return (
                   <div
                     key={ci}
-                    className="group relative h-10 select-none [-webkit-tap-highlight-color:transparent]"
+                    className="group relative h-10 select-none no-highlight"
                     onClick={(e) => {
                       e.stopPropagation(); // prevent card-level dismiss from firing
                       if (hasApps) setActiveKey(isActive ? null : cellKey);
@@ -199,7 +199,7 @@ export function ApplicationCalendar({
                           ? "cursor-pointer text-[#141414]"
                           : isToday
                             ? "bg-white/15 text-white ring-1 ring-white/30"
-                            : "bg-white/[0.04] text-zinc-600 md:hover:bg-white/10 md:hover:text-zinc-400",
+                            : "bg-white/4 text-zinc-600 md:hover:bg-white/10 md:hover:text-zinc-400",
                       ]
                         .filter(Boolean)
                         .join(" ")}
@@ -235,7 +235,7 @@ export function ApplicationCalendar({
       {/* Mobile info bar — slides in when a date is tapped, hidden on md+ */}
       <div
         className={[
-          "overflow-hidden rounded-xl border border-white/10 bg-white/[0.06] px-3 transition-all duration-200 md:hidden",
+          "overflow-hidden rounded-xl border border-white/10 bg-white/6 px-3 transition-all duration-200 md:hidden",
           activeKey && activeCount > 0
             ? "mt-3 max-h-14 py-2 opacity-100"
             : "max-h-0 border-transparent py-0 opacity-0",
