@@ -4,9 +4,24 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { Button, Spinner } from "@heroui/react";
-import { FaGoogle } from "react-icons/fa";
+import { FaGoogle } from "react-icons/fa6";
 
-const APP_NAME = "JTracker"; // tomar app er nam ekhane change koro
+const APP_NAME = "JTracker";
+
+/*
+  Light animation: only `transform` + `opacity`, played once.
+  No blur / filter / backdrop-blur, no infinite loops, no shimmer sweep.
+*/
+const css = `
+@keyframes lg-in {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.lg-in { animation: lg-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .lg-in { animation: none; }
+}
+`;
 
 function LoginContent() {
   const urlError = useSearchParams().get("error");
@@ -52,74 +67,38 @@ function LoginContent() {
       : null);
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#141414] px-4 text-white">
-      <style>{`
-        @keyframes lg-rise {
-          from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
-          to   { opacity: 1; transform: translateY(0);    filter: blur(0); }
-        }
-        @keyframes lg-beam-in {
-          from { opacity: 0; transform: scaleY(0.3); }
-          to   { opacity: 1; transform: scaleY(1); }
-        }
-        @keyframes lg-beam-pulse {
-          0%, 100% { opacity: 0.75; }
-          50%      { opacity: 1; }
-        }
-        @keyframes lg-sweep {
-          from { transform: translateX(-120%) skewX(-20deg); }
-          to   { transform: translateX(320%) skewX(-20deg); }
-        }
-        .lg-rise    { animation: lg-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .lg-beam-in { transform-origin: top; animation: lg-beam-in 1.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .lg-pulse   { animation: lg-beam-pulse 6s ease-in-out 1.4s infinite; }
-        .lg-btn::after {
-          content: "";
-          position: absolute;
-          inset: 0 auto 0 0;
-          width: 30%;
-          background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.08), transparent);
-          transform: translateX(-120%) skewX(-20deg);
-          pointer-events: none;
-        }
-        .lg-btn:hover:not(:disabled)::after { animation: lg-sweep 0.9s ease-out; }
-        @media (prefers-reduced-motion: reduce) {
-          .lg-rise, .lg-beam-in, .lg-pulse { animation: none !important; }
-          .lg-btn:hover:not(:disabled)::after { animation: none; }
-        }
-      `}</style>
+    <main
+      className="relative flex min-h-screen items-center justify-center bg-[#141414] px-4 py-16 text-white"
+     
+    >
+      <style>{css}</style>
 
-      {/* subtle grid */}
-
-      {/* light beam */}
-
-      {/* card */}
-      <section
-        className="lg-rise relative w-full max-w-md rounded-3xl border border-white/10 bg-white/3 px-6 py-10 text-center shadow-2xl backdrop-blur-xl sm:px-10"
-        style={{ animationDelay: "0.25s" }}
-      >
-        <h1
-          className="lg-rise text-3xl font-semibold tracking-tight sm:text-4xl"
-          style={{ animationDelay: "0.45s" }}
+     
+      <section className="lg-in w-full max-w-105 rounded-2xl border border-white/10 bg-[#1a1a1a] p-8 sm:p-10">
+        {/* Brand */}
+        <div
+          className="lg-in flex flex-col items-center text-center"
+          style={{ animationDelay: "80ms" }}
         >
-          Welcome to {APP_NAME}
-        </h1>
+       
 
-        <p
-          className="lg-rise mt-3 text-sm text-white/60"
-          style={{ animationDelay: "0.6s" }}
-        >
-          Sign in with your Google account to continue. New here? Your account
-          is created automatically.
-        </p>
+          <h1 className="mt-6 text-2xl font-semibold tracking-tight sm:text-[1.65rem]">
+            Sign in to {APP_NAME}
+          </h1>
 
-        <div className="lg-rise mt-8" style={{ animationDelay: "0.75s" }}>
+          <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+            Track every application and stay on top of your job search.
+          </p>
+        </div>
+
+        {/* Action */}
+        <div className="lg-in mt-8" style={{ animationDelay: "160ms" }}>
           <Button
             type="button"
             onClick={handleGoogleLogin}
             isDisabled={loading}
             aria-busy={loading}
-            className="lg-btn relative flex h-12 w-full items-center justify-center gap-3 overflow-hidden rounded-xl border border-black/10 bg-white text-[15px] font-semibold text-black shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414] active:translate-y-0 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-90 disabled:hover:translate-y-0 disabled:hover:shadow-sm"
+            className="flex h-12 w-full items-center justify-center gap-3 rounded-xl bg-white text-[15px] font-semibold text-black transition-[background-color,transform] duration-200 hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#1a1a1a] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-80"
           >
             {loading ? (
               <Spinner size="sm" className="text-black" />
@@ -129,9 +108,22 @@ function LoginContent() {
             <span>{loading ? "Signing in..." : "Continue with Google"}</span>
           </Button>
 
-          <div className="min-h-10 pt-3" role="status" aria-live="polite">
-            {message && <p className="text-sm text-red-400">{message}</p>}
+          <div role="status" aria-live="polite">
+            {message && (
+              <p className="lg-in mt-4 rounded-lg border border-red-500/20 bg-red-500/10 px-3.5 py-2.5 text-left text-sm text-red-300">
+                {message}
+              </p>
+            )}
           </div>
+        </div>
+
+        {/* Footer note */}
+        <div
+          className="lg-in mt-8 border-t border-white/10 pt-6 text-center text-xs leading-relaxed text-zinc-500"
+          style={{ animationDelay: "240ms" }}
+        >
+          New here? Your account is created automatically the first time you
+          sign in.
         </div>
       </section>
     </main>

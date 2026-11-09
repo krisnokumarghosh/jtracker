@@ -296,11 +296,7 @@ function UserMenu({ user }: { user: SidebarUser }) {
           className="um-panel invisible absolute bottom-full left-0 right-0 mb-2 overflow-hidden rounded-2xl border border-white/10 bg-[#1c1c1c] p-1.5 text-zinc-100 shadow-xl"
         >
           <div className="divide-y divide-white/10">
-            <Link href={"/"} className="block w-full pb-1.5">
-              <h1 className="block w-full rounded-lg px-3 py-2.5 text-left text-sm text-white transition-colors hover:bg-white/5 hover:text-white">
-                jTracker
-              </h1>
-            </Link>
+          
 
             {/* email */}
             <div className={`${itemBase} flex-col items-start gap-0.5`}>

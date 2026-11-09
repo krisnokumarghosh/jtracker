@@ -7,7 +7,7 @@ import { FaLinkedin, FaGithub } from "react-icons/fa6";
 // Typed as a cubic-bezier tuple so Framer Motion accepts it for `ease`
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-const LINKEDIN_URL = "https://www.linkedin.com/in/krisno-ghosh/"; // TODO: put your real profile URL here
+const LINKEDIN_URL = "https://www.linkedin.com/in/krisno-ghosh/";
 const GITHUB_URL = "https://github.com/krisnokumarghosh";
 
 type RevealProps = {
@@ -32,7 +32,7 @@ function Reveal({ children, delay = 0, className = "" }: RevealProps) {
   );
 }
 
-/* Pill used for Email / LinkedIn / GitHub */
+/* Pill used for LinkedIn / GitHub */
 const chipBase =
   "group inline-flex items-center gap-0 rounded-full bg-[#1f1f1f] px-4 py-2.5 " +
   "text-sm font-semibold text-zinc-200 outline-none transition-colors duration-300 " +
@@ -41,23 +41,14 @@ const chipBase =
 /* Icon that slides in from the left on hover / keyboard focus */
 function SlideIcon({ children }: { children: ReactNode }) {
   return (
-    <span
-      className="flex max-w-0 items-center overflow-hidden opacity-0 transition-all duration-300 ease-out
-                 group-hover:mr-2 group-hover:max-w-5 group-hover:opacity-100
-                 group-focus-visible:mr-2 group-focus-visible:max-w-5 group-focus-visible:opacity-100"
-    >
+    <span className="flex max-w-0 items-center overflow-hidden opacity-0 transition-all duration-300 ease-out group-hover:mr-2 group-hover:max-w-5 group-hover:opacity-100 group-focus-visible:mr-2 group-focus-visible:max-w-5 group-focus-visible:opacity-100">
       {children}
     </span>
   );
 }
 
 export default function Footer() {
-
   const reduce = useReducedMotion();
-
-
-
-
 
   return (
     <footer className="w-full overflow-hidden bg-[#141414] text-white">
@@ -65,17 +56,15 @@ export default function Footer() {
       <div className="h-0.5 w-full bg-white/5" />
 
       <div className="flex min-h-screen flex-col justify-between py-20 lg:py-24">
-        {/* ============ Top: call-out + CTA (inside container) ============ */}
+        {/* ============ Top: call-out (inside container) ============ */}
         <div className="mx-auto w-full max-w-294 px-6">
           <Reveal>
-            <p className="text-xl font-medium leading-snug tracking-[-0.02em] text-zinc-100 sm:text-2xl mb-10">
+            <p className="mb-10 text-xl font-medium leading-snug tracking-[-0.02em] text-zinc-100 sm:text-2xl">
               Applying everywhere, remembering nothing?
               <br />
               Let&apos;s put every application in one place.
             </p>
           </Reveal>
-
-
         </div>
 
         {/* ============ Full-bleed watermark (edge to edge) ============ */}
@@ -112,9 +101,6 @@ export default function Footer() {
           </Reveal>
 
           <Reveal delay={0.1} className="mt-8 flex flex-wrap items-center gap-3">
-            {/* Email: click to copy */}
-
-
             <a
               href={LINKEDIN_URL}
               target="_blank"
