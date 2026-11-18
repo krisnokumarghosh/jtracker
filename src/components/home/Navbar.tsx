@@ -12,6 +12,7 @@ export default function Navbar() {
           href={"/"}
           className="shrink-0 text-sm font-semibold text-white lg:text-base"
         >
+
           JTracker
         </Link>
 

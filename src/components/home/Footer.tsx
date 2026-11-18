@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { FaLinkedin, FaGithub } from "react-icons/fa6";
+import Logo from "../logo";
 
 // Typed as a cubic-bezier tuple so Framer Motion accepts it for `ease`
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -95,7 +96,8 @@ export default function Footer() {
         {/* ============ Bottom: subtitle, chips, legal bar ============ */}
         <div className="mx-auto w-full max-w-294 px-6">
           <Reveal>
-            <p className="text-lg font-normal tracking-[-0.01em] text-zinc-400 sm:text-xl">
+            <p className="flex items-center gap-2 text-lg font-normal tracking-[-0.01em] text-zinc-400 sm:text-xl">
+              <Logo/>
               Track every application. Land the offer.
             </p>
           </Reveal>

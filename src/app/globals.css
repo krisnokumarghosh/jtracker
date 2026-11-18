@@ -2,7 +2,7 @@
 @import "@heroui/styles";
 
 .toast--success {
-  background-color: #1a1a1a !important;
+  background-color: #3F3F46 !important;
   color: #ffffff !important;
 }
 
@@ -16,7 +16,7 @@
 }
 
 .toast--danger {
-  background-color: #1a1a1a !important;
+  background-color: #3F3F46 !important;
 }
 
 .toast--danger .toast__title {
@@ -92,6 +92,20 @@
   .app-modal-backdrop.is-close,
   .app-modal-sheet.is-open,
   .app-modal-sheet.is-close { animation: none; }
+}
+
+/* Details page-er tab switch animation — tab bodol hole panel ta
+   halka niche theke upore uthhe fade-in kore (key remount er maddhome
+   protibar replay hoy). Ekhane-o reduced-motion respect kora hoy. */
+@keyframes tab-panel-in {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0);    }
+}
+
+.tab-panel-in { animation: tab-panel-in 0.22s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-panel-in { animation: none; }
 }
 
 /* Scrollbar inside modal body */

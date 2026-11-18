@@ -8,7 +8,7 @@ const plusJakaria = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "jTracker",
+  title: "JTracker",
   description: "Track Your Next",
 };
 

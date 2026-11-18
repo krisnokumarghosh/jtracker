@@ -16,6 +16,8 @@ import {
   HouseFill,
 } from "@gravity-ui/icons";
 import { NewApplicationModal } from "./NewApplicationModal";
+import Logo from "../logo";
+import LogoLight from "../logoLight";
 
 /* ------------------------------------------------------------------ */
 /* Config: ekhane tomar route ar brand name change koro                */
@@ -409,7 +411,8 @@ function DrawerContent({
       {/* Header: logo + brand + close */}
       <Drawer.Header className="flex items-center border-b border-white/10 px-5 py-4 pr-14">
         <Drawer.Heading className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-white">
-          <Link href={"/"}>
+          <Link href={"/"} className="flex items-center gap-2">
+          <LogoLight size={23}/>
             {BRAND_NAME}
           </Link>
         </Drawer.Heading>
@@ -550,8 +553,9 @@ export function DashboardSidebar({ user }: { user: SidebarUser }) {
         {/* brand */}
         <Link
           href="/"
-          className="px-2 text-xl font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          className="flex items-center gap-2 px-2 text-xl font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
         >
+          <LogoLight size={26}/>
           {BRAND_NAME}
         </Link>
 

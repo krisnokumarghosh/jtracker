@@ -6,12 +6,22 @@ import { deleteApplicationAction } from "../actions/applications";
 import { errorToast, successToast } from "../toasts";
 
 type DeleteAlertProps = {
-  app: Applications;
-  setApplications: Dispatch<SetStateAction<Applications[]>>;
-  setTotal: Dispatch<SetStateAction<number>>;
+  app: Pick<Applications, "_id" | "companyName" | "position">;
+  setApplications?: Dispatch<SetStateAction<Applications[]>>;
+  setTotal?: Dispatch<SetStateAction<number>>;
+  onSuccess?: () => void;
+  showText?: boolean;
+  className?: string;
 };
 
-const DeleteAlert = ({ app, setApplications, setTotal }: DeleteAlertProps) => {
+const DeleteAlert = ({
+  app,
+  setApplications,
+  setTotal,
+  onSuccess,
+  showText = false,
+  className,
+}: DeleteAlertProps) => {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDelete = async () => {
@@ -21,38 +31,55 @@ const DeleteAlert = ({ app, setApplications, setTotal }: DeleteAlertProps) => {
 
       if (res?.success) {
         successToast("Application deleted successfully");
-        setApplications((prev) => prev.filter((a) => a._id !== app._id));
-        setTotal((prev) => prev - 1);
+        setApplications?.((prev) => prev.filter((a) => a._id !== app._id));
+        setTotal?.((prev) => prev - 1);
+        onSuccess?.();
       } else {
         errorToast(res?.error || "Failed to delete application");
       }
-    } catch (error) {
+    } catch {
       errorToast("Something went wrong");
     }
     setIsDeleting(false);
   };
 
+  const defaultButtonClass = showText
+    ? "inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-transparent px-3 text-xs font-medium text-zinc-400 transition-colors hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/40 cursor-pointer"
+    : "bg-transparent inline-flex items-center justify-center rounded-lg p-2 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400 cursor-pointer";
+
   return (
     <AlertDialog>
-      <Button variant="danger" className="bg-transparent inline-flex items-center justify-center rounded-lg p-2 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400">
-        <TrashBin className="h-4 w-4" />
+      <Button
+        variant="danger"
+        className={className || defaultButtonClass}
+        onClick={(e) => e.stopPropagation()}
+        aria-label="Delete application"
+      >
+        <TrashBin className={showText ? "h-3.5 w-3.5" : "h-4 w-4"} />
+        {showText && <span>Delete</span>}
       </Button>
-      <AlertDialog.Backdrop >
+      <AlertDialog.Backdrop>
         <AlertDialog.Container>
-          <AlertDialog.Dialog className="sm:max-w-100 bg-[#141414]">
-            <AlertDialog.CloseTrigger className="bg-zinc-700 text-white/70  hover:text-white"/>
+          <AlertDialog.Dialog className="sm:max-w-md bg-[#141414] border border-white/10">
+            <AlertDialog.CloseTrigger className="bg-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-700" />
             <AlertDialog.Header>
-              <AlertDialog.Heading className="text-white/80">Delete application?</AlertDialog.Heading>
+              <AlertDialog.Heading className="text-white">Delete application?</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>
-              <p className="text-white/70">
+              <p className="text-sm leading-relaxed text-zinc-400">
                 This will permanently delete your application for{" "}
-                <strong className="text-white">{app.companyName}</strong> ({app.position}).
-                This action cannot be undone.
+                <strong className="font-semibold text-white">
+                  {app.companyName}{app.position && ` (${app.position})`}
+                </strong>
+                . This action cannot be undone.
               </p>
             </AlertDialog.Body>
             <AlertDialog.Footer>
-              <Button slot="close" variant="tertiary" className="bg-zinc-700 text-white/70  hover:text-white">
+              <Button
+                slot="close"
+                variant="tertiary"
+                className="bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-white"
+              >
                 Cancel
               </Button>
               <Button

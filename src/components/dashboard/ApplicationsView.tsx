@@ -7,6 +7,7 @@ import { Applications } from "@/lib/dataInterfase/application";
 import { errorToast } from "@/lib/toasts";
 import { ListBox, Select } from "@heroui/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import DeleteAlert from "@/lib/utils/DeleteAlert";
 
 const PAGE_SIZE = 15;
@@ -117,13 +118,24 @@ function getStatusColor(status: string) {
 
   return "bg-white/5 text-zinc-400 border-white/10";
 }
-// Date ke sundor format e dekhano (Oct 12, 2026)
+// Date ke sundor format e dekhano (Oct 12, 2026) — deterministic, timezone shift chara
 function formatDate(date: string) {
   if (!date) return "—";
+  const match = date.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    const [, year, month, day] = match;
+    const months = [
+      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    const monthName = months[parseInt(month, 10) - 1] ?? month;
+    return `${monthName} ${parseInt(day, 10)}, ${year}`;
+  }
   return new Date(date).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   });
 }
 
@@ -170,6 +182,13 @@ export function ApplicationsView({
   // Loading state
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  // Row click korle details page-e jawar jonno
+  const router = useRouter();
+
+  function openDetails(id: string) {
+    router.push(`/dashboard/applications/${id}`);
+  }
 
 
   // ---------------------------------------------------------- //
@@ -461,10 +480,23 @@ export function ApplicationsView({
                 </tr>
               ) : (
                 applications.map((app) => (
-                  <tr key={app._id} className="hover:bg-white/2">
+                  // Puro row click korle details page khole. Company nam-e
+                  // alada Link ache, jate keyboard use korar user-ra-o dhukte pare.
+                  <tr
+                    key={app._id}
+                    onClick={() => openDetails(app._id)}
+                    className="cursor-pointer hover:bg-white/2"
+                  >
                     <td className="px-5 py-3.5">
-                      <div className="font-semibold text-white">{app.companyName}</div>
-                      <div className="text-xs text-zinc-400">{app.position}</div>
+                      <Link
+                        href={`/dashboard/applications/${app._id}`}
+                        className="group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                      >
+                        <div className="font-semibold text-white group-hover:underline decoration-white/30 underline-offset-2">
+                          {app.companyName}
+                        </div>
+                        <div className="text-xs text-zinc-400">{app.position}</div>
+                      </Link>
                     </td>
 
                     <td className="px-4 py-3.5 whitespace-nowrap">
@@ -491,7 +523,10 @@ export function ApplicationsView({
                       {formatDate(app.dateApplied)}
                     </td>
 
-                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                    <td
+                      className="px-5 py-3.5 text-right whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <Link
                         href={app.jobUrl}
                         title="View Job URL"
