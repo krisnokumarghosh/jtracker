@@ -1,90 +1,186 @@
-# 🚀 JTracker — Modern Job Application Tracker
+# JTracker — Job Application Tracker
 
 <p align="center">
-  <img src="public/globe.svg" alt="JTracker Logo" width="64" height="64" />
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="88" height="88" aria-label="JTracker Logo">
+    <rect x="0.5" y="0.5" width="159" height="159" rx="36" fill="#0B0B0B" stroke="#2A2A2A"/>
+    <rect x="30" y="30" width="28" height="28" rx="7" fill="#6E6E6E"/>
+    <rect x="66" y="30" width="28" height="28" rx="7" fill="#A0A0A0"/>
+    <rect x="102" y="30" width="28" height="28" rx="7" fill="#6E6E6E"/>
+    <rect x="66" y="66" width="28" height="28" rx="7" fill="#C8C8C8"/>
+    <rect x="66" y="102" width="28" height="28" rx="7" fill="#FFFFFF"/>
+    <rect x="30" y="102" width="28" height="28" rx="7" fill="#FFFFFF"/>
+    <rect x="30" y="66" width="28" height="28" rx="7" fill="#1F1F1F"/>
+    <rect x="102" y="66" width="28" height="28" rx="7" fill="#1F1F1F"/>
+    <rect x="102" y="102" width="28" height="28" rx="7" fill="#1F1F1F"/>
+  </svg>
 </p>
 
 <p align="center">
-  <strong>Stay on top of every opportunity — from submission to offer.</strong><br>
-  A fast, elegant, and responsive job application tracking workspace built for modern job seekers.
+  <strong>Track every job you apply to — from first click to final offer.</strong><br/>
+  A clean, fast, and AI-powered dashboard built for serious job seekers.
 </p>
 
 <p align="center">
+  <a href="#-what-is-jtracker">What is JTracker?</a> •
+  <a href="#-how-it-works">How It Works</a> •
   <a href="#-features">Features</a> •
   <a href="#-tech-stack">Tech Stack</a> •
-  <a href="#-folder-structure">Folder Structure</a> •
   <a href="#-getting-started">Getting Started</a> •
-  <a href="#-environment-variables">Environment Variables</a> •
-  <a href="#-api-reference">API Reference</a> •
-  <a href="#-data-model">Data Model</a>
+  <a href="#-environment-variables">Environment Variables</a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Next.js-16.3.5-black?style=flat-square&logo=next.js" alt="Next.js" />
+  <img src="https://img.shields.io/badge/Next.js-16.4.6-black?style=flat-square&logo=next.js" alt="Next.js" />
   <img src="https://img.shields.io/badge/React-19.2.8-61dafb?style=flat-square&logo=react&logoColor=black" alt="React" />
   <img src="https://img.shields.io/badge/TypeScript-5.x-blue?style=flat-square&logo=typescript" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8?style=flat-square&logo=tailwind-css" alt="Tailwind CSS" />
   <img src="https://img.shields.io/badge/MongoDB-Native-47A248?style=flat-square&logo=mongodb" alt="MongoDB" />
-  <img src="https://img.shields.io/badge/Better_Auth-1.7.5-purple?style=flat-square" alt="Better Auth" />
-  <img src="https://img.shields.io/badge/HeroUI-3.2-black?style=flat-square" alt="HeroUI" />
+  <img src="https://img.shields.io/badge/Claude_MCP-integrated-orange?style=flat-square" alt="Claude MCP" />
 </p>
 
 ---
 
-## 📖 Overview
+## 💡 What is JTracker?
 
-**JTracker** is a high-performance web application tailored to streamline and organize your job hunting journey. Instead of messy spreadsheets and forgotten follow-ups, JTracker gives you a unified command center featuring real-time application tracking, interactive calendar timelines, weekly momentum analytics, and automated response rate metrics.
+Job hunting is chaotic. You apply to dozens of companies, lose track of which ones replied, forget interview dates, and have no idea how many applications you've sent this week.
 
-Built with **Next.js 16 (App Router)**, **React 19**, **HeroUI**, **Tailwind CSS v4**, and **MongoDB**, JTracker provides an ultra-responsive dark-mode aesthetic with hardware-accelerated animations (GSAP) and instant zero-layout-shift skeleton states.
+**JTracker solves that.**
+
+It's a personal web dashboard where you log every job application you send — the company name, the role, where you found it, the salary range, the current status, and any notes or follow-up dates. Every piece of information lives in one place, always up to date, always yours.
+
+> Think of it as your job search command centre — part spreadsheet, part calendar, part analytics dashboard, and part AI assistant.
 
 ---
 
-## ✨ Features
+## 🔄 How It Works
 
-- **📊 Comprehensive Analytics Dashboard**
-  - Instant overview cards for Total Applications, Scheduled Interviews, Completed Interviews, Response Rate (%), and Rejection Rate (%).
-  - Weekly application trajectory chart built with Recharts.
-  - Interactive multi-day application calendar with date markers and follow-up indicators.
+JTracker gives you **three ways to add and track applications:**
 
-- **💼 Robust Application Management**
-  - Create, view, update, and delete applications with real-time feedback.
-  - Detailed fields: Company name, job title, job URL, application date, follow-up date & time, job type (Full-time, Part-time, Contract, Internship), job nature (Remote, Hybrid, On-site), salary range & currency, engagement source, and custom notes.
-  - Quick external links directly to original job postings.
+### 1. 📝 Manual Entry (Web Form)
+Click **"New Application"** on the Applications page. A modal/drawer pops up where you fill in:
+- Company name & job title
+- Job posting URL
+- Where you found it (LinkedIn, Wellfound, referral, etc.)
+- Job type: Remote / On-site / Hybrid
+- Job nature: Full-time / Part-time / Internship / Contractual / Unpaid
+- Salary range & currency
+- Application status
+- Application date, follow-up date & time
+- Notes
 
-- **🔍 Smart Search, Filter & Sort**
-  - Instant debounced multi-keyword search across company names and job positions.
-  - Filter by application status (`Applied`, `Reviewing`, `Interview`, `Interview Completed`, `Offer`, `Rejected`, `Ghosted`).
-  - Filter by work arrangement (`Remote`, `Hybrid`, `On-site`).
-  - Sort chronologically (newest first or oldest first).
+Hit **Save** and it's tracked. You can open it later to edit any field across five dedicated tabs (Job Details, Status, Compensation, Schedule, Notes).
 
-- **⚡ Fluid & Responsive UI/UX**
-  - Polished modern dark aesthetic with glassmorphism and subtle gradients.
-  - Bottom-sheet drawer modal on mobile devices with smooth spring transitions and card dialog on desktop.
-  - Pure Server Component Skeleton Loaders (`loading.tsx`) with zero layout shift during server data fetching.
-  - Custom GSAP animated interactions for navigation and user menus.
+---
 
-- **🔒 Secure Authentication & Data Isolation**
-  - Powered by [Better Auth](https://better-auth.com/) with native MongoDB adapter.
-  - One-click Google OAuth authentication and credentials support.
-  - Strict user-level data isolation: All queries, updates, and deletes are scoped strictly to the authenticated user's ID.
-  - Route middleware protection shielding all `/dashboard/*` routes.
+### 2. 🤖 AI-Powered Saving with Claude (One-line command)
+If you have Claude Desktop installed with MCP configured, saving a job takes one sentence:
+
+> *"Hey Claude, save this job for me: https://wellfound.com/jobs/12345"*
+
+Claude reads the job posting, extracts the company, role, location, salary, and type — and saves it directly to your JTracker account. No form filling needed.
+
+**Setup (one time):**
+1. Go to **Settings** → click **Generate MCP URL**.
+2. Add the generated URL as an MCP server in your Claude Desktop config.
+3. That's it. Claude can now save jobs on your behalf.
+
+---
+
+### 3. 📊 Google Sheets Auto-Sync
+Every application Claude saves can also be **automatically written to your Google Sheet** as a new row — so you have a spreadsheet backup alongside the dashboard.
+
+**Setup:**
+1. Create a Google Sheet. Add a header row (e.g. `Date | Company | Position | Status | Job URL`).
+2. Share it with the service account email shown in JTracker Settings (as Editor).
+3. In Settings, paste the sheet URL and the tab name → click **Connect sheet**.
+4. Optionally configure which columns to include and in what order.
+
+From now on, every Claude-saved job is logged both in JTracker and in your sheet automatically.
+
+---
+
+## 🗂 What You Can Do (Feature by Feature)
+
+### 📋 Applications List
+Your home for all tracked jobs. The list shows every application with:
+- Company name, job title, status badge, date applied, work type
+- A direct link to the original job posting
+- Instant search by company name or position
+- Filter by status (`Applied`, `Re-applied`, `Second Phase`, `Third Phase`, `Interview`, `Interview Completed`, `Offered`, `Working`, `Rejected`, `Ghosted`)
+- Filter by work arrangement (Remote / On-site / Hybrid)
+- Sort by newest or oldest first
+- Infinite scroll — no page reloads
+- One-click delete with a confirmation dialog
+
+---
+
+### 🔍 Application Details Page
+Click any application row to open its full details page. Here you can:
+
+- See a **hero card** showing the company, position, and current status (with a soft colour glow that changes by status)
+- Edit all fields across **5 tabs**:
+  - **Job Details** — Company, position, URL, source, location, job type & nature
+  - **Status** — Application status + a visual progress timeline from Applied → Working
+  - **Compensation** — Min/max salary, currency, pay period (disabled for unpaid roles)
+  - **Schedule** — Follow-up / interview date & time
+  - **Notes** — Free-text notes (recruiter details, prep notes, next steps)
+- See a live **Application Overview sidebar** showing all your data at a glance — updates as you type
+- **Save** or **Discard** changes with unsaved-change detection
+- **Delete** the application with one click
+
+---
+
+### 📊 Dashboard Home
+Your analytics snapshot at a glance:
+- **5 KPI cards** — Total Applications, Scheduled Interviews, Completed Interviews, Response Rate (%), Rejection Rate (%)
+- **Weekly Application Volume chart** — see how many jobs you applied to each day over the last 7 days
+- **Application Calendar** — a mini calendar showing which dates have applications or follow-ups, with coloured markers
+
+---
+
+### ⚙️ Settings
+- **Claude MCP** — Generate or revoke your personal MCP token & endpoint URL
+- **Google Sheets** — Connect your sheet, configure which columns to sync and in what order
+
+---
+
+## ✨ Feature Summary
+
+| Feature | Description |
+| :--- | :--- |
+| **Application tracking** | Log and manage every job you apply to |
+| **10 status stages** | Applied → Re-applied → 2nd/3rd Phase → Interview → Offered → Working → Rejected → Ghosted |
+| **Detailed fields** | URL, salary, type, nature, source, notes, dates, times |
+| **Details page with tabs** | Edit all fields, view progress timeline, overview sidebar |
+| **Search & filter** | Search by name/role, filter by status/type, sort by date |
+| **Dashboard analytics** | KPI cards, weekly chart, application calendar |
+| **Claude AI saving** | Tell Claude to save a job and it does it automatically |
+| **Google Sheets sync** | Auto-append to your spreadsheet when Claude saves a job |
+| **Configurable columns** | Choose which fields go to your Sheet and in what order |
+| **Custom 404 page** | Friendly error page for invalid routes |
+| **Skeleton loaders** | Instant feedback during server data loading |
+| **Google sign-in** | One-click authentication via Google OAuth |
+| **Data isolation** | Your data is only ever visible to you |
 
 ---
 
 ## 🛠 Tech Stack
 
-| Category | Technology | Description |
-| :--- | :--- | :--- |
-| **Framework** | [Next.js 16](https://nextjs.org/) | App Router, Server Components & Server Actions |
-| **Frontend Library** | [React 19](https://react.dev/) | React compiler ready, fast concurrent rendering |
-| **Language** | [TypeScript 5](https://www.typescriptlang.org/) | End-to-end type safety |
-| **Styling** | [Tailwind CSS v4](https://tailwindcss.com/) | Modern CSS tokens, utility classes, and custom keyframes |
-| **UI Components** | [HeroUI](https://heroui.com/) | Accessible components (DatePicker, TimeField, Buttons, Dropdowns) |
-| **Icons** | [Gravity UI Icons](https://gravity-ui.com/icons) & [React Icons](https://react-icons.github.io/react-icons/) | Sleek, modern iconography |
-| **Database** | [MongoDB](https://www.mongodb.com/) | Official Node.js driver for high-throughput queries |
-| **Authentication** | [Better Auth](https://www.better-auth.com/) | Session handling, Google OAuth & MongoDB adapter |
-| **Visualizations** | [Recharts 3](https://recharts.org/) | Responsive charts for application timelines |
-| **Animations** | [GSAP 3](https://greensock.com/gsap/) | High-performance menu & state animations |
+| Layer | Technology |
+| :--- | :--- |
+| **Framework** | [Next.js 16.4.6](https://nextjs.org/) — App Router + Server Components |
+| **Language** | [TypeScript 5](https://www.typescriptlang.org/) |
+| **Frontend** | [React 19](https://react.dev/) |
+| **Styling** | [Tailwind CSS v4](https://tailwindcss.com/) |
+| **UI Components** | [HeroUI 3](https://heroui.com/) — DatePicker, Select, TimeField |
+| **Icons** | [Gravity UI Icons](https://gravity-ui.com/icons) + [React Icons](https://react-icons.github.io/react-icons/) |
+| **Database** | [MongoDB 7](https://www.mongodb.com/) — Native Node.js driver |
+| **Auth** | [Better Auth 1.7](https://www.better-auth.com/) — Google OAuth + credentials |
+| **AI / MCP** | [Claude MCP](https://modelcontextprotocol.io/) via `mcp-handler` |
+| **Sheet Sync** | [Google Sheets API](https://developers.google.com/sheets/api) via `googleapis` |
+| **Charts** | [Recharts 3](https://recharts.org/) |
+| **Animations** | [GSAP 3](https://greensock.com/gsap/) |
+| **Validation** | [Zod 4](https://zod.dev/) |
 
 ---
 
@@ -92,188 +188,199 @@ Built with **Next.js 16 (App Router)**, **React 19**, **HeroUI**, **Tailwind CSS
 
 ```text
 jtracker/
-├── public/                       # Static public assets (SVGs, icons, logos)
+├── public/                         # Static assets (SVGs)
 ├── src/
-│   ├── app/                      # Next.js App Router root
-│   │   ├── (dash)/               # Protected Dashboard route group
-│   │   │   └── dashboard/
-│   │   │       ├── applications/ # Applications page (/dashboard/applications)
-│   │   │       │   ├── loading.tsx  # Suspense shimmer skeleton loader
-│   │   │       │   └── page.tsx     # Server component fetching applications
-│   │   │       ├── home/         # Dashboard home (/dashboard/home)
-│   │   │       │   ├── loading.tsx  # Analytics overview skeleton
-│   │   │       │   └── page.tsx     # Stats, charts & calendar overview
-│   │   │       └── layout.tsx    # Dashboard shell (Sidebar, Navbar & Session)
-│   │   │
-│   │   ├── (home)/               # Public route group
-│   │   │   ├── login/            # Authentication page (/login)
-│   │   │   │   └── page.tsx      # Google OAuth & credentials sign-in
-│   │   │   ├── layout.tsx        # Public navigation header layout
-│   │   │   └── page.tsx          # Landing hero page (/)
-│   │   │
-│   │   ├── api/                  # REST API endpoints
-│   │   │   ├── applications/     # /api/applications
-│   │   │   │   ├── [id]/         # Single application operations
-│   │   │   │   │   └── route.ts  # PATCH (update) & DELETE (remove)
-│   │   │   │   └── route.ts      # GET (paginated/filtered) & POST (create)
-│   │   │   └── auth/             # /api/auth
-│   │   │       └── [...all]/     # Better Auth wildcard handler
-│   │   │           └── route.ts
-│   │   │
-│   │   ├── globals.css           # Global Tailwind v4 styles, themes & modal keyframes
-│   │   └── layout.tsx            # Root HTML & body layout with font & toast provider
+│   ├── app/
+│   │   ├── icon.svg                # JT pixel-art logo (browser tab icon)
+│   │   ├── (dash)/dashboard/
+│   │   │   ├── applications/
+│   │   │   │   ├── [id]/page.tsx   # Application details page
+│   │   │   │   ├── loading.tsx     # Skeleton loader
+│   │   │   │   └── page.tsx        # Applications list page
+│   │   │   ├── home/
+│   │   │   │   ├── loading.tsx
+│   │   │   │   └── page.tsx        # Dashboard (stats, chart, calendar)
+│   │   │   ├── settings/
+│   │   │   │   ├── loading.tsx
+│   │   │   │   └── page.tsx        # Claude MCP + Google Sheets config
+│   │   │   └── layout.tsx          # Sidebar + navbar shell
+│   │   ├── (home)/
+│   │   │   ├── login/page.tsx      # Auth page
+│   │   │   └── page.tsx            # Landing page
+│   │   ├── api/
+│   │   │   ├── applications/
+│   │   │   │   ├── [id]/route.ts   # GET / PATCH / DELETE
+│   │   │   │   └── route.ts        # GET (list) / POST (create)
+│   │   │   ├── auth/[...all]/      # Better Auth handler
+│   │   │   └── mcp/route.ts        # Claude MCP server endpoint
+│   │   ├── not-found.tsx
+│   │   ├── globals.css
+│   │   └── layout.tsx
 │   │
-│   ├── components/               # React UI Components
-│   │   ├── dashboard/            # Dashboard-specific components
-│   │   │   ├── ApplicationCalender.tsx   # Interactive multi-day calendar view
-│   │   │   ├── ApplicationsView.tsx      # Table, search, sort, filter & pagination
-│   │   │   ├── DashboardNav.tsx          # Sticky top bar with breadcrumbs & user profile
-│   │   │   ├── DashboardSidebar.tsx      # Responsive desktop sidebar & mobile bar
-│   │   │   ├── DashboardStats.tsx        # KPI metrics cards (total, rates, interviews)
-│   │   │   ├── NewApplicationModal.tsx   # Add/Edit modal with HeroUI Date & Time fields
-│   │   │   └── WeeklyApplicationChart.tsx# Recharts weekly momentum bar/line chart
-│   │   └── home/                 # Marketing & public page components
-│   │       ├── Hero.tsx                  # Dynamic greeting hero section
-│   │       └── Navbar.tsx                # Floating glassmorphic navigation bar
+│   ├── components/
+│   │   ├── common/NotFoundBackButton.tsx
+│   │   ├── dashboard/
+│   │   │   ├── ApplicationCalender.tsx       # Calendar view
+│   │   │   ├── ApplicationDetails.tsx        # Tabbed detail form + sidebar
+│   │   │   ├── ApplicationDetailsClient.tsx  # Client wrapper
+│   │   │   ├── ApplicationsView.tsx          # List, search, filter, pagination
+│   │   │   ├── ClaudeIntegration.tsx         # MCP + Sheets settings UI
+│   │   │   ├── DashboardNav.tsx
+│   │   │   ├── DashboardSidebar.tsx
+│   │   │   ├── DashboardStats.tsx            # KPI cards
+│   │   │   ├── NewApplicationModal.tsx       # Add application modal / drawer
+│   │   │   ├── StatusBadge.tsx               # Reusable status pill
+│   │   │   └── WeeklyApplicationChart.tsx    # Weekly chart
+│   │   ├── home/
+│   │   │   ├── Footer.tsx
+│   │   │   ├── Hero.tsx
+│   │   │   └── Navbar.tsx
+│   │   ├── logo.tsx                          # JT logo (dark)
+│   │   └── logoLight.tsx                     # JT logo (light)
 │   │
-│   ├── lib/                      # Core business logic, database, & utilities
-│   │   ├── actions/              # Next.js Server Actions
-│   │   │   └── applications.ts   # createApplication, deleteApplicationAction
-│   │   ├── api/                  # Data fetching client methods
-│   │   │   └── application.ts    # getApplications helper
-│   │   ├── core/                 # Shared server & session utilities
-│   │   │   ├── server.ts         # Generic serverMutation & serverQuery fetchers
-│   │   │   └── session.ts        # getUserSession via headers & Better Auth
-│   │   ├── dataInterfase/        # TypeScript interfaces and data contracts
-│   │   │   └── application.ts    # Application payload & response types
-│   │   ├── db/                   # Database client
-│   │   │   └── mongodb.ts        # MongoClient singleton & database handle
-│   │   ├── utils/                # Helper algorithms & statistics
-│   │   │   └── ApplicationStats.ts # Metric computations & weekly data aggregation
-│   │   ├── auth.ts               # Better Auth server configuration
-│   │   ├── auth-client.ts        # Better Auth client instance (signIn, signOut)
-│   │   └── toasts.tsx            # Global notification helpers (success/error toast)
-│   │
-│   └── proxy.ts                  # Route protection & session redirect matcher
+│   ├── lib/
+│   │   ├── actions/
+│   │   │   ├── applications.ts   # create, update, delete server actions
+│   │   │   └── mcp.ts            # MCP token + sheet server actions
+│   │   ├── api/application.ts    # getApplications, getApplication
+│   │   ├── constants/
+│   │   │   ├── applicationOptions.ts
+│   │   │   └── sheetColumns.ts
+│   │   ├── core/
+│   │   │   ├── server.ts         # serverFetch, serverMutation
+│   │   │   └── session.ts        # getUserSession
+│   │   ├── dataInterfase/application.ts
+│   │   ├── db/
+│   │   │   ├── applications.ts
+│   │   │   ├── mcpSettings.ts
+│   │   │   └── mongodb.ts
+│   │   ├── mcp/
+│   │   │   ├── appendToSheet.ts
+│   │   │   ├── saveApplication.ts
+│   │   │   └── syncApplicationToSheet.ts
+│   │   ├── utils/
+│   │   │   ├── ApplicationStats.ts
+│   │   │   ├── DeleteAlert.tsx
+│   │   │   ├── formatters.ts
+│   │   │   └── GetUserName.ts
+│   │   ├── auth.ts
+│   │   ├── auth-client.ts
+│   │   ├── robo.tsx
+│   │   └── toasts.tsx
+│   └── proxy.ts                  # Route protection middleware
 │
-├── .env                          # Local environment secrets (Git-ignored)
-├── next.config.ts                # Next.js framework configuration
-├── package.json                  # Dependencies, scripts & metadata
-├── tsconfig.json                 # TypeScript compiler configuration
-└── README.md                     # Documentation
+├── .env
+├── next.config.ts
+├── package.json
+└── tsconfig.json
 ```
 
 ---
 
 ## 🚀 Getting Started
 
-Follow these steps to set up and run JTracker on your local machine:
+### Prerequisites
 
-### 1. Prerequisites
+- **Node.js** `v20+`
+- **pnpm** (recommended)
+- **MongoDB** — [Atlas](https://www.mongodb.com/atlas) free tier works fine
+- **Google Cloud Console** — OAuth credentials for user sign-in
+- **Google Service Account** — only needed for Sheets sync (optional)
 
-Ensure you have the following installed:
-- **Node.js**: `v20.x` or higher
-- **npm**, **pnpm**, or **yarn**
-- **MongoDB**: A running local instance or a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster
-- **Google Cloud Console Credentials**: OAuth Client ID and Secret (for Google Sign-In)
-
-### 2. Clone the Repository
+### 1. Clone & Install
 
 ```bash
 git clone https://github.com/krisnokumarghosh/jtracker.git
 cd jtracker
+pnpm install
 ```
 
-### 3. Install Dependencies
-
-```bash
-npm install
-```
-
-### 4. Configure Environment Variables
-
-Create a `.env` file in the root directory:
-
-```bash
-cp .env.example .env
-```
-
-Fill in the required environment variables:
+### 2. Create `.env`
 
 ```env
-# Better Auth Configuration
-BETTER_AUTH_SECRET=your_generated_random_secret_here
+# App
+BETTER_AUTH_SECRET=        # generate with: openssl rand -base64 32
 BETTER_AUTH_URL=http://localhost:3000
-
-# Base URL
 BASE_URL=http://localhost:3000
 
-# MongoDB Configuration
-MONGO_DB_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/?retryWrites=true&w=majority
+# MongoDB
+MONGO_DB_URI=mongodb+srv://<user>:<pass>@cluster0.mongodb.net/
 MONGODB_DATABASE_NAME=jtracker
 
-# Google OAuth Credentials
-GOOGLE_CLIENT_ID=your_google_client_id.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=your_google_client_secret
+# Google OAuth (user sign-in)
+GOOGLE_CLIENT_ID=your_client_id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your_client_secret
+
+# Google Service Account (Sheets sync — optional)
+GOOGLE_CLIENT_EMAIL=robot@project.iam.gserviceaccount.com
+GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
 ```
 
-> **Tip:** You can generate a secure random string for `BETTER_AUTH_SECRET` using `openssl rand -base64 32`.
-
-### 5. Start the Development Server
+### 3. Run
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser to view the application.
+Visit [http://localhost:3000](http://localhost:3000), sign in with Google, and start tracking.
 
 ---
 
 ## 🔐 Environment Variables
 
-| Variable | Description | Example |
-| :--- | :--- | :--- |
-| `BETTER_AUTH_SECRET` | Secret key used to encrypt and sign authentication cookies | `a_secure_random_string` |
-| `BETTER_AUTH_URL` | Canonical URL of the application for auth redirects | `http://localhost:3000` |
-| `BASE_URL` | Base endpoint URL for internal server queries | `http://localhost:3000` |
-| `MONGO_DB_URI` | MongoDB connection string (URI) | `mongodb+srv://...` |
-| `MONGODB_DATABASE_NAME`| Name of the target MongoDB database | `jtracker` |
-| `GOOGLE_CLIENT_ID` | Google OAuth Client ID from Google Cloud Console | `xxxx.apps.googleusercontent.com` |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth Client Secret | `GOCSPX-xxxx` |
+| Variable | Required | Description |
+| :--- | :---: | :--- |
+| `BETTER_AUTH_SECRET` | ✅ | Encrypts session cookies |
+| `BETTER_AUTH_URL` | ✅ | App canonical URL for auth redirects |
+| `BASE_URL` | ✅ | Used for internal server-to-server fetches |
+| `MONGO_DB_URI` | ✅ | MongoDB connection string |
+| `MONGODB_DATABASE_NAME` | ✅ | Database name (e.g. `jtracker`) |
+| `GOOGLE_CLIENT_ID` | ✅ | Google OAuth Client ID |
+| `GOOGLE_CLIENT_SECRET` | ✅ | Google OAuth Client Secret |
+| `GOOGLE_CLIENT_EMAIL` | ☑️ Optional | Service account email for Sheets sync |
+| `GOOGLE_PRIVATE_KEY` | ☑️ Optional | Service account private key for Sheets sync |
 
 ---
 
+## 📜 Scripts
 
-## 📜 Available Scripts
-
-In the project root, you can execute:
-
-| Command | Action |
+| Command | Description |
 | :--- | :--- |
-| `npm run dev` | Starts local Next.js development server at `http://localhost:3000` |
-| `npm run build` | Builds the optimized production application |
-| `npm run start` | Starts the production server |
-| `npm run lint` | Runs ESLint to check for code quality and style errors |
+| `pnpm dev` | Start local dev server at `http://localhost:3000` |
+| `pnpm build` | Build for production |
+| `pnpm start` | Run production server |
+| `pnpm lint` | Run ESLint |
+
+---
+
+## 🗺 Pages at a Glance
+
+| URL | What you see |
+| :--- | :--- |
+| `/` | Landing page |
+| `/login` | Sign in with Google |
+| `/dashboard/home` | Analytics: stats cards, weekly chart, calendar |
+| `/dashboard/applications` | All your tracked applications |
+| `/dashboard/applications/[id]` | Edit details of one application |
+| `/dashboard/settings` | Claude MCP setup + Google Sheets config |
 
 ---
 
 ## 🤝 Contributing
 
-Contributions, issues, and feature requests are welcome!
-Feel free to check the [issues page](https://github.com/krisnokumarghosh/jtracker/issues).
+Issues and PRs are welcome. Check the [issues page](https://github.com/krisnokumarghosh/jtracker/issues).
 
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+1. Fork → `git checkout -b feature/my-feature`
+2. Commit → `git commit -m 'Add my feature'`
+3. Push → `git push origin feature/my-feature`
+4. Open a Pull Request
 
 ---
 
 ## 📄 License
 
-This project is licensed under the [MIT License](LICENSE).
+[MIT License](LICENSE)
 
 <p align="center">
-  Developed with ❤️ by <a href="https://github.com/krisnokumarghosh">Krisno Kumar Ghosh</a>
+  Built with ❤️ by <a href="https://github.com/krisnokumarghosh">Krisno Kumar Ghosh</a>
 </p>
