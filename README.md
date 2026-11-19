@@ -1,18 +1,7 @@
 # JTracker — Job Application Tracker
 
 <p align="center">
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="88" height="88" aria-label="JTracker Logo">
-    <rect x="0.5" y="0.5" width="159" height="159" rx="36" fill="#0B0B0B" stroke="#2A2A2A"/>
-    <rect x="30" y="30" width="28" height="28" rx="7" fill="#6E6E6E"/>
-    <rect x="66" y="30" width="28" height="28" rx="7" fill="#A0A0A0"/>
-    <rect x="102" y="30" width="28" height="28" rx="7" fill="#6E6E6E"/>
-    <rect x="66" y="66" width="28" height="28" rx="7" fill="#C8C8C8"/>
-    <rect x="66" y="102" width="28" height="28" rx="7" fill="#FFFFFF"/>
-    <rect x="30" y="102" width="28" height="28" rx="7" fill="#FFFFFF"/>
-    <rect x="30" y="66" width="28" height="28" rx="7" fill="#1F1F1F"/>
-    <rect x="102" y="66" width="28" height="28" rx="7" fill="#1F1F1F"/>
-    <rect x="102" y="102" width="28" height="28" rx="7" fill="#1F1F1F"/>
-  </svg>
+  <img src="https://raw.githubusercontent.com/krisnokumarghosh/jtracker/main/public/logo.svg" alt="JTracker Logo" width="96" height="96" />
 </p>
 
 <p align="center">
