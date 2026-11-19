@@ -107,7 +107,7 @@ export async function POST(req: Request) {
     );
   }
 
- const userId = user.id;
+ const userId = user?.id;
 
   const findExisting = await applications.findOne({
     userId,
@@ -152,6 +152,7 @@ export async function POST(req: Request) {
   // 4. Save korar data. userId body theke na, login session theke
   const newApplication = {
     ...body,
+    userId,
     appliedAt: new Date(),
   };
 

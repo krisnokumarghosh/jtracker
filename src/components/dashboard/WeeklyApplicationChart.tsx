@@ -39,7 +39,7 @@ function ChartOnly({ data }: { data: WeeklyPoint[] }) {
         <AreaChart
           accessibilityLayer={false}
           data={data}
-          margin={{ top: 8, right: 4, left: -20, bottom: 0 }}
+          margin={{ top: 8, right: 20, left: 0, bottom: 0 }}
           style={{ outline: "none" }}
         >
         <defs>
@@ -57,10 +57,12 @@ function ChartOnly({ data }: { data: WeeklyPoint[] }) {
         />
         <YAxis
           allowDecimals={false}
+          orientation="left"
           tick={{ fill: "#71717a", fontSize: 11 }}
           axisLine={false}
           tickLine={false}
-          width={32}
+          tickMargin={6}
+          width={36}
         />
         <Tooltip cursor={{ stroke: "rgba(255,255,255,0.2)" }} content={<ChartTooltip />} />
         <Area
@@ -92,7 +94,9 @@ export function WeeklyApplicationsChart({ data }: { data: WeeklyPoint[] }) {
             Weekly application cadence over the last 8 weeks.
           </p>
         </div>
-        <span className="shrink-0 text-sm text-zinc-500">{total} total</span>
+        <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-zinc-400">
+          {total} total
+        </span>
       </div>
 
       {isEmpty ? (
@@ -100,7 +104,7 @@ export function WeeklyApplicationsChart({ data }: { data: WeeklyPoint[] }) {
           No applications yet. Add one to see your weekly trend here.
         </p>
       ) : (
-        <div className="-ml-2 mt-4">
+        <div className="mt-4">
           <ChartOnly data={data} />
         </div>
       )}

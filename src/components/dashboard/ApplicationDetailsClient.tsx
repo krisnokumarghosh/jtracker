@@ -5,14 +5,14 @@
 // Server page ei file ta import kore, ApplicationDetails shorashori na.
 
 import dynamic from "next/dynamic";
-// import { ApplicationDetailsSkeleton } from "./ApplicationDetailsSkeleton";
 import type { Applications } from "@/lib/dataInterfase/application";
+import { ApplicationDetailsSkeleton } from "./ApplicationDetailsSkeleton";
 
 const ApplicationDetails = dynamic(
   () => import("./ApplicationDetails").then((mod) => mod.ApplicationDetails),
   {
     ssr: false, // server-e render hobe na, shudhu browser-e
-    // loading: () => <ApplicationDetailsSkeleton />,
+    loading: () => <ApplicationDetailsSkeleton />,
   },
 );
 

@@ -259,6 +259,7 @@ jtracker/
 │   │   │   ├── saveApplication.ts
 │   │   │   └── syncApplicationToSheet.ts
 │   │   ├── utils/
+│   │   │   ├── ApplicationInputs.tsx # Reusable form input fields & design tokens
 │   │   │   ├── ApplicationStats.ts
 │   │   │   ├── DeleteAlert.tsx
 │   │   │   ├── formatters.ts
@@ -375,11 +376,6 @@ Issues and PRs are welcome. Check the [issues page](https://github.com/krisnokum
 3. Push → `git push origin feature/my-feature`
 4. Open a Pull Request
 
----
-
-## 📄 License
-
-[MIT License](LICENSE)
 
 <p align="center">
   Built with ❤️ by <a href="https://github.com/krisnokumarghosh">Krisno Kumar Ghosh</a>

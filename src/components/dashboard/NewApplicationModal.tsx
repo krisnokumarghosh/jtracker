@@ -3,21 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type React from "react";
 import { useRouter } from "next/navigation";
-import {
-  Button,
-  Calendar,
-  DateField,
-  DatePicker,
-  FieldError,
-  Input,
-  Label,
-  ListBox,
-  Select,
-  TextArea,
-  TextField,
-  TimeField,
-  type Key,
-} from "@heroui/react";
+import { Button } from "@heroui/react";
 import {
   getLocalTimeZone,
   today,
@@ -28,210 +14,23 @@ import { authClient } from "@/lib/auth-client";
 import { AddApplicationPayload } from "@/lib/dataInterfase/application";
 import { createApplication } from "@/lib/actions/applications";
 import { createPortal } from "react-dom";
-import {successToast } from "@/lib/toasts";
-
-/* ------------------------------------------------------------------ */
-/* Dropdown option lists                                               */
-/* ------------------------------------------------------------------ */
-
-const STATUS_OPTIONS = [
-  "applied",
-  "re-applied",
-  "second-phase",
-  "third-phase",
-  "interview",
-  "interview completed",
-  "offered",
-  "working",
-  "rejected",
-  "ghosted",
-];
-
-const JOB_NATURE_OPTIONS = [
-  "full-time",
-  "part-time",
-  "internship",
-  "intern & flexible",
-  "intern & Unpaid",
-  "intern & Full-time",
-  "unpaid",
-  "contractual",
-];
-const JOB_TYPE_OPTIONS = ["remote", "on-site", "hybrid"];
-const CURRENCY_OPTIONS = ["BDT", "USD", "EUR", "GBP", "INR"];
-const SALLARY_TYPE_OPTIONS = ["Annual", "Monthly", "Hourly", "Project-Based", "Unpaid"]
-
-/* ------------------------------------------------------------------ */
-/* Shared dark-theme styling (matches sidebar / login page: #141414)   */
-/* ------------------------------------------------------------------ */
-
-const labelClass = "text-xs font-medium text-zinc-400";
-const inputClass =
-  "rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none focus:ring-white";
-const triggerClass =
-  "flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none focus:ring-none";
-const popoverClass =
-  "rounded-xl border border-white/10 bg-[#1c1c1c] p-1 text-sm text-white shadow-2xl";
-const itemClass =
-  "cursor-pointer rounded-lg px-3 py-2 capitalize text-zinc-300 hover:bg-white hover:text-black";
-const errorClass = "text-xs text-red-400";
-
-/* ------------------------------------------------------------------ */
-/* Small pieces so the form JSX below stays readable. Ekekta shudhu    */
-/* ekta field draw kore, kono state/logic nijer moddhe rakhe na.       */
-/* ------------------------------------------------------------------ */
-
-function TextInput({
-  label,
-  isRequired,
-  isDisabled,
-  type = "text",
-  value,
-  onChange,
-  className,
-  placeholder,
-}: {
-  label: string;
-  isRequired?: boolean;
-  isDisabled? : boolean;
-  type?: string;
-  value: string;
-  onChange: (v: string) => void;
-  className?: string;
-  placeholder?: string;
-}) {
-  return (
-    <TextField
-      isRequired={isRequired}
-      value={value}
-      onChange={onChange}
-      className={` ${className} flex flex-col gap-1.5`}
-      isDisabled={isDisabled}
-    >
-      <Label className={labelClass}>
-        {label} {isRequired && <span className="text-red-400">*</span>}
-      </Label>
-      <Input type={type} placeholder={placeholder} className={inputClass} />
-      <FieldError className={errorClass} />
-    </TextField>
-  );
-}
-
-function DropdownField({
-  label,
-  placeholder,
-  isDisabled,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  placeholder: string;
-  isDisabled?: boolean;
-  options: string[];
-  value: string | null;
-  onChange: (v: string | null) => void;
-}) {
-  return (
-    <Select
-      placeholder={placeholder}
-      value={value}
-      onChange={(v: Key | Key[] | null) => onChange((v as string) ?? null)}
-      className="flex flex-col gap-1.5"
-      isDisabled={isDisabled}
-    >
-      <Label className={labelClass}>{label}</Label>
-      <Select.Trigger className={triggerClass}>
-        <Select.Value className="capitalize" />
-        <Select.Indicator className="text-zinc-400" />
-      </Select.Trigger>
-      <Select.Popover className={popoverClass}>
-        <ListBox>
-          {options.map((opt) => (
-            <ListBox.Item key={opt} id={opt} className={itemClass}>
-              {opt}
-               <ListBox.ItemIndicator className="text-zinc-300 hover:text-black"/>
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
-  );
-}
-
-function DateInput({
-  label,
-  isRequired,
-  value,
-  onChange,
-  minValue,
-}: {
-  label: string;
-  isRequired?: boolean;
-  value: DateValue | null;
-  onChange: (v: DateValue | null) => void;
-  minValue?: DateValue;
-}) {
-  return (
-    <DatePicker
-      value={value}
-      onChange={onChange}
-      isRequired={isRequired}
-      minValue={minValue}
-    >
-      <div className="flex flex-col gap-1.5">
-        <Label className={labelClass}>
-          {label} {isRequired && <span className="text-red-400">*</span>}
-        </Label>
-        <DateField.Group className={`${triggerClass} justify-start gap-1`}>
-          <DateField.Input>
-            {(segment) => <DateField.Segment className="focus:text-white focus:bg-white/15" segment={segment} />}
-          </DateField.Input>
-          <DateField.Suffix className="ml-auto">
-            <DatePicker.Trigger className="text-zinc-400">
-              <DatePicker.TriggerIndicator />
-            </DatePicker.Trigger>
-          </DateField.Suffix>
-        </DateField.Group>
-      </div>
-      <DatePicker.Popover className={`${popoverClass} p-2`}>
-        <Calendar aria-label={label}>
-          <Calendar.Header className="mb-2 flex items-center justify-between px-1">
-            <Calendar.NavButton
-              slot="previous"
-              className="rounded-lg p-1 hover:bg-white/10"
-            />
-            <Calendar.YearPickerTrigger className="flex items-center gap-1 text-sm font-medium">
-              <Calendar.YearPickerTriggerHeading />
-              <Calendar.YearPickerTriggerIndicator />
-            </Calendar.YearPickerTrigger>
-            <Calendar.NavButton
-              slot="next"
-              className="rounded-lg p-1 hover:bg-white/10"
-            />
-          </Calendar.Header>
-          <Calendar.Grid>
-            <Calendar.GridHeader>
-              {(day) => (
-                <Calendar.HeaderCell className="text-xs text-zinc-500">
-                  {day}
-                </Calendar.HeaderCell>
-              )}
-            </Calendar.GridHeader>
-            <Calendar.GridBody>
-              {(date) => (
-                <Calendar.Cell
-                  date={date}
-                  className="rounded-lg text-sm data-[selected=true]:bg-white data-[selected=true]:text-[#141414] data-[hovered=true]:bg-white/10"
-                />
-              )}
-            </Calendar.GridBody>
-          </Calendar.Grid>
-        </Calendar>
-      </DatePicker.Popover>
-    </DatePicker>
-  );
-}
+import { successToast } from "@/lib/toasts";
+import {
+  STATUS_OPTIONS,
+  JOB_NATURE_OPTIONS,
+  JOB_TYPE_OPTIONS,
+  CURRENCY_OPTIONS,
+  SALLARY_TYPE_OPTIONS,
+  isUnpaid,
+} from "@/lib/constants/applicationOptions";
+import {
+  TextInput,
+  DropdownField,
+  DateInput,
+  TimeInput,
+  TextAreaInput,
+  errorClass,
+} from "@/lib/utils/ApplicationInputs";
 
 /* ------------------------------------------------------------------ */
 /* Main component                                                      */
@@ -358,7 +157,6 @@ export function NewApplicationModal() {
         value.trim() === "" ? null : Number(value);
 
       const payload: AddApplicationPayload = {
-        userId: session?.user?.id,
         companyName: companyName.trim(),
         position: position.trim(),
         dateApplied: dateApplied.toString(), // "YYYY-MM-DD"
@@ -548,7 +346,7 @@ export function NewApplicationModal() {
                       label="Min salary"
                       type="number"
                       value={minSalary}
-                      isDisabled={jobNature === "unpaid" || jobNature === "intern & unpaid"}
+                      isDisabled={isUnpaid(jobNature)}
                       onChange={setMinSalary}
                       placeholder="40000"
                     />
@@ -557,7 +355,7 @@ export function NewApplicationModal() {
                       label="Max salary"
                       type="number"
                       value={maxSalary}
-                      isDisabled={jobNature === "unpaid" || jobNature === "intern & unpaid"}
+                      isDisabled={isUnpaid(jobNature)}
                       onChange={setMaxSalary}
                       placeholder="60000"
                     />
@@ -565,7 +363,7 @@ export function NewApplicationModal() {
                     <DropdownField
                       label="Currency"
                       placeholder="Select currency"
-                      isDisabled={jobNature === "unpaid" || jobNature === "intern & unpaid"}
+                      isDisabled={isUnpaid(jobNature)}
                       options={CURRENCY_OPTIONS}
                       value={currency}
                       onChange={setCurrency}
@@ -576,7 +374,7 @@ export function NewApplicationModal() {
                       placeholder="Select Type"
                       options={SALLARY_TYPE_OPTIONS}
                       value={sallaryType}
-                      isDisabled={jobNature === "unpaid" || jobNature === "intern & unpaid"}
+                      isDisabled={isUnpaid(jobNature)}
                       onChange={setSallarytype}
                     />
 
@@ -591,40 +389,23 @@ export function NewApplicationModal() {
                         />
                       </div>
 
-                      <TimeField
-                        value={additionalTime}
-                        onChange={setAdditionalTime}
-                        className="flex flex-col gap-1.5 "
-                      >
-                        <Label className={labelClass}>Follow-up/Interview time</Label>
-                        <TimeField.Group
-                          className={`${triggerClass} justify-start gap-1 `}
-                        >
-                          <TimeField.Input >
-                            {(segment) => (
-                              <TimeField.Segment
-                                segment={segment}
-                                className="rounded px-0.5 focus:text-white outline-none focus:bg-white/15 "
-                              />
-                            )}
-                          </TimeField.Input>
-                        </TimeField.Group>
-                      </TimeField>
+                      <div className="flex-1">
+                        <TimeInput
+                          label="Follow-up/Interview time"
+                          value={additionalTime}
+                          onChange={setAdditionalTime}
+                        />
+                      </div>
                     </div>
 
                     <div className="sm:col-span-2">
-                      <TextField
+                      <TextAreaInput
+                        label="Extra info / notes"
                         value={additionalNote}
                         onChange={setAdditionalNote}
-                        className="flex flex-col gap-1.5"
-                      >
-                        <Label className={labelClass}>Extra info / notes</Label>
-                        <TextArea
-                          rows={3}
-                          placeholder="Referral, recruiter contact, interview prep..."
-                          className={inputClass}
-                        />
-                      </TextField>
+                        placeholder="Referral, recruiter contact, interview prep..."
+                        rows={3}
+                      />
                     </div>
                   </form>
                 </div>
