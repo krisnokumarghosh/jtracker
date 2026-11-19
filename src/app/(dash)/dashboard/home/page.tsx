@@ -20,10 +20,10 @@ const DashHomePage = async () => {
       <DashboardStats stats={stats} />
 
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <div className="lg:col-span-3">
+        <div className="min-w-0 lg:col-span-3">
           <WeeklyApplicationsChart data={weeklyData} />
         </div>
-        <div className="lg:col-span-2 mb-5 md:mb-0">
+        <div className="mb-5 min-w-0 md:mb-0 lg:col-span-2">
           <ApplicationCalendar applications={applications} />
         </div>
       </div>

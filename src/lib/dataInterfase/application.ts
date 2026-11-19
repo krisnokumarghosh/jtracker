@@ -17,7 +17,6 @@ export interface AddApplicationResponse {
 }
 
 export interface AddApplicationPayload {
-  userId: string;
   companyName: string;
   position: string;
   dateApplied: string;

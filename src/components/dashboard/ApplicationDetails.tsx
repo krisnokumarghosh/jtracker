@@ -6,19 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Button,
-  Calendar,
-  DateField,
-  DatePicker,
-  FieldError,
-  Input,
   I18nProvider,
-  Label,
-  ListBox,
-  Select,
-  TextArea,
-  TextField,
-  TimeField,
-  type Key,
 } from "@heroui/react";
 import { ArrowLeft, ArrowUpRightFromSquare } from "@gravity-ui/icons";
 import {
@@ -41,20 +29,17 @@ import {
   isUnpaid,
 } from "@/lib/constants/applicationOptions";
 import { errorToast, successToast } from "@/lib/toasts";
+import {
+  TextInput,
+  DropdownField,
+  DateInput,
+  TimeInput,
+  TextAreaInput,
+} from "@/lib/utils/ApplicationInputs";
 
 /* ---------------- Styles ---------------- */
 
 const cardClass = "rounded-2xl border border-white/10 bg-white/3";
-const labelClass = "text-xs font-medium text-zinc-400 mb-1.5";
-const inputClass =
-  "w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-zinc-600 outline-none transition-colors focus:border-white/30 focus:bg-white/[0.07]";
-const triggerClass =
-  "flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none transition-colors focus:border-white/30";
-const popoverClass =
-  "rounded-xl border border-white/10 bg-[#1c1c1c] p-1.5 text-sm text-white shadow-2xl";
-const itemClass =
-  "cursor-pointer rounded-lg px-3 py-2 capitalize text-zinc-300 transition-colors hover:bg-white/10 hover:text-white data-[selected=true]:bg-white/15 data-[selected=true]:text-white";
-const errorClass = "mt-1 text-xs text-red-400";
 
 /* ---------------- Status colors ---------------- */
 
@@ -163,139 +148,7 @@ function serverValues(app: Applications): Values {
   };
 }
 
-/* ---------------- Small field components ---------------- */
-
-function TextInput({
-  label,
-  value,
-  onChange,
-  type = "text",
-  isDisabled,
-  placeholder,
-}: {
-  label: string;
-  type?: string;
-  value: string;
-  onChange: (v: string) => void;
-  isDisabled?: boolean;
-  placeholder?: string;
-}) {
-  return (
-    <TextField value={value} onChange={onChange} className="flex flex-col" isDisabled={isDisabled}>
-      <Label className={labelClass}>{label}</Label>
-      <Input type={type} placeholder={placeholder} className={inputClass} />
-      <FieldError className={errorClass} />
-    </TextField>
-  );
-}
-
-function DropdownField({
-  label,
-  placeholder,
-  isDisabled,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  placeholder: string;
-  isDisabled?: boolean;
-  options: readonly string[];
-  value: string | null;
-  onChange: (v: string | null) => void;
-}) {
-  return (
-    <Select
-      placeholder={placeholder}
-      value={value}
-      onChange={(v: Key | Key[] | null) => onChange((v as string) ?? null)}
-      className="flex flex-col"
-      isDisabled={isDisabled}
-    >
-      <Label className={labelClass}>{label}</Label>
-      <Select.Trigger className={triggerClass}>
-        <Select.Value className="text-sm capitalize" />
-        <Select.Indicator className="text-zinc-500" />
-      </Select.Trigger>
-      <Select.Popover className={popoverClass}>
-        <ListBox>
-          {options.map((opt) => (
-            <ListBox.Item key={opt} id={opt} className={itemClass}>
-              {opt}
-              <ListBox.ItemIndicator className="text-zinc-400" />
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
-  );
-}
-
-function DateInput({
-  label,
-  value,
-  onChange,
-  minValue,
-}: {
-  label: string;
-  value: DateValue | null;
-  onChange: (v: DateValue | null) => void;
-  minValue?: DateValue;
-}) {
-  return (
-    <DatePicker value={value} onChange={onChange} minValue={minValue}>
-      <div className="flex flex-col">
-        <Label className={labelClass}>{label}</Label>
-        <DateField.Group className={`${triggerClass} justify-start gap-1`}>
-          <DateField.Input>
-            {(segment) => (
-              <DateField.Segment
-                segment={segment}
-                className="rounded px-0.5 outline-none focus:bg-white/15 focus:text-white"
-              />
-            )}
-          </DateField.Input>
-          <DateField.Suffix className="ml-auto">
-            <DatePicker.Trigger className="text-zinc-500 hover:text-zinc-300 transition-colors">
-              <DatePicker.TriggerIndicator />
-            </DatePicker.Trigger>
-          </DateField.Suffix>
-        </DateField.Group>
-      </div>
-      <DatePicker.Popover className={`${popoverClass} p-2`}>
-        <Calendar aria-label={label}>
-          <Calendar.Header className="mb-2 flex items-center justify-between px-1">
-            <Calendar.NavButton
-              slot="previous"
-              className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white transition-colors"
-            />
-            <Calendar.YearPickerTrigger className="flex items-center gap-1 text-sm font-medium text-zinc-200 hover:text-white transition-colors">
-              <Calendar.YearPickerTriggerHeading />
-              <Calendar.YearPickerTriggerIndicator />
-            </Calendar.YearPickerTrigger>
-            <Calendar.NavButton
-              slot="next"
-              className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white transition-colors"
-            />
-          </Calendar.Header>
-          <Calendar.Grid>
-            <Calendar.GridHeader>
-              {(day) => <Calendar.HeaderCell className="text-xs text-zinc-500">{day}</Calendar.HeaderCell>}
-            </Calendar.GridHeader>
-            <Calendar.GridBody>
-              {(date) => (
-                <Calendar.Cell
-                  date={date}
-                  className="rounded-lg text-sm text-zinc-300 hover:bg-white/10 hover:text-white data-[selected=true]:bg-white data-[selected=true]:text-[#141414] transition-colors"
-                />
-              )}
-            </Calendar.GridBody>
-          </Calendar.Grid>
-        </Calendar>
-      </DatePicker.Popover>
-    </DatePicker>
-  );
-}
+/* ---------------- Layout & Icon Helpers ---------------- */
 
 function SummaryRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -638,7 +491,7 @@ export function ApplicationDetails({ app }: { app: Applications }) {
                 {/* TAB: Details */}
                 {activeTab === "details" && (
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <TextInput label="Company *" value={companyName} onChange={setCompanyName} placeholder="Google" />
+                    <TextInput label={"Company *"} value={companyName} onChange={setCompanyName} placeholder={"Google"} />
                     <TextInput label="Position" value={position} onChange={setPosition} placeholder="Frontend Developer" />
                     <div className="sm:col-span-2">
                       <TextInput label="Job URL *" type="url" value={jobUrl} onChange={setJobUrl} placeholder="https://company.com/careers/123" />
@@ -652,7 +505,7 @@ export function ApplicationDetails({ app }: { app: Applications }) {
 
                 {/* TAB: Status */}
                 {activeTab === "status" && (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-center">
                     <DropdownField label="Application status" placeholder="Select status" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
                     <DateInput label="Date applied *" value={dateApplied} onChange={setDateApplied} />
 
@@ -722,26 +575,18 @@ export function ApplicationDetails({ app }: { app: Applications }) {
 
                 {/* TAB: Schedule */}
                 {activeTab === "schedule" && (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-center">
                     <DateInput
                       label="Follow-up / Interview date"
                       value={additionalDate}
                       onChange={setAdditionalDate}
                       minValue={dateApplied ?? undefined}
                     />
-                    <TimeField value={additionalTime} onChange={setAdditionalTime} className="flex flex-col">
-                      <Label className={labelClass}>Follow-up / Interview time</Label>
-                      <TimeField.Group className={`${triggerClass} justify-start gap-1`}>
-                        <TimeField.Input>
-                          {(segment) => (
-                            <TimeField.Segment
-                              segment={segment}
-                              className="rounded px-0.5 outline-none focus:bg-white/15 focus:text-white"
-                            />
-                          )}
-                        </TimeField.Input>
-                      </TimeField.Group>
-                    </TimeField>
+                    <TimeInput
+                      label="Follow-up / Interview time"
+                      value={additionalTime}
+                      onChange={setAdditionalTime}
+                    />
 
                     {additionalDate && (
                       <div className="rounded-xl border border-white/10 bg-white/5 p-4 sm:col-span-2">
@@ -757,14 +602,13 @@ export function ApplicationDetails({ app }: { app: Applications }) {
 
                 {/* TAB: Notes */}
                 {activeTab === "notes" && (
-                  <TextField value={additionalNote} onChange={setAdditionalNote} className="flex flex-col gap-1.5">
-                    <Label className={labelClass}>Extra info / Notes</Label>
-                    <TextArea
-                      rows={6}
-                      placeholder="Referral contact, recruiter details, interview prep notes, next steps..."
-                      className={`${inputClass} resize-none`}
-                    />
-                  </TextField>
+                  <TextAreaInput
+                    label="Extra info / Notes"
+                    value={additionalNote}
+                    onChange={setAdditionalNote}
+                    placeholder="Referral contact, recruiter details, interview prep notes, next steps..."
+                    rows={6}
+                  />
                 )}
               </div>
 
