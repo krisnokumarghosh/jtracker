@@ -26,8 +26,8 @@ function salaryText(
 // Ferot dey: "updated" (row jog holo), "failed" (sheet-e shomoshya),
 //            "not-connected" (user sheet connect kore ni)
 // Eta kokhono error throw kore na, tai sheet fail korleo application save atke na.
-export async function syncApplicationToSheet(doc: AddApplicationPayload) {
-  const sheetSettings = await getSheetSettings(doc.userId);
+export async function syncApplicationToSheet(userId: string, doc: AddApplicationPayload) {
+  const sheetSettings = await getSheetSettings(userId);
   if (!sheetSettings) {
     return "not-connected" as const;
   }

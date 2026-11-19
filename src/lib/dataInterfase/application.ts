@@ -38,6 +38,7 @@ export interface AddApplicationPayload {
 
 export interface Applications extends AddApplicationPayload {
   _id: string;
+  userId: string;
   appliedAt: Date;
 }
 

@@ -131,7 +131,6 @@ export async function saveApplication(userId: string, input: McpApplicationInput
   // dateApplied: user jodi specific date bole (e.g. "I applied last Monday") taile sheta nao,
   // noile UTC today use koro (Claude always sends dateApplied from its own context).
   const doc: AddApplicationPayload = {
-    userId,
     companyName: input.companyName.trim(),
     position: input.position?.trim() ?? "",
     dateApplied: input.dateApplied ?? todayUtc(),
@@ -151,7 +150,7 @@ export async function saveApplication(userId: string, input: McpApplicationInput
   };
 
   // Step 4: Database-e save
-  await insertApplication(doc);
+  await insertApplication(userId, doc);
 
   // Step 5: User-er sheet connect kora thakle row jog koro, noile skip
   const sheetSettings = await getSheetSettings(userId);

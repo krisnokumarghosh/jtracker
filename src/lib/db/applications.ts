@@ -7,6 +7,6 @@ export const applications = db.collection("applications");
 
 // Notun application save korar ekmatro jaygay
 // (POST /api/applications ar MCP duitai eta use kore)
-export async function insertApplication(data: AddApplicationPayload) {
-  return applications.insertOne({ ...data, appliedAt: new Date() });
+export async function insertApplication(userId: string, data: AddApplicationPayload) {
+  return applications.insertOne({ ...data, userId, appliedAt: new Date() });
 }

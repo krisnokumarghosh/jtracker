@@ -107,7 +107,7 @@ export async function POST(req: Request) {
     );
   }
 
- const userId = user?.id;
+  const userId = user.id;
 
   const findExisting = await applications.findOne({
     userId,
