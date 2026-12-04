@@ -21,6 +21,7 @@ import {
 import { errorToast, successToast } from "@/lib/toasts";
 import { TextInput, inputClass, textareaClass } from "@/lib/utils/ApplicationInputs";
 import { BsClaude } from "react-icons/bs";
+import { ConfirmModal } from "./ConfirmModal";
 import { Spinner } from "./Spinner";
 
 type SheetInfo = {
@@ -300,6 +301,10 @@ export function ClaudeIntegration({
     const [isEditingPattern, setIsEditingPattern] = useState(false);
     const [editPatternInput, setEditPatternInput] = useState("");
 
+    // Kon kaj-er confirm popup khola
+    const [confirming, setConfirming] = useState<"newUrl" | "claude" | "sheet" | null>(null);
+    const closeConfirm = () => setConfirming(null);
+
     const connectPatternValid = isPatternValid(parsePattern(patternInput));
     const editPatternValid = isPatternValid(parsePattern(editPatternInput));
 
@@ -307,17 +312,13 @@ export function ClaudeIntegration({
     /* Claude connection                                           */
     /* ---------------------------------------------------------- */
     async function handleGenerate() {
-        // Notun URL banale purono ta kaj korbe na, tai age jiggesh kori
-        if (hasToken && !window.confirm("Your old URL will stop working. Continue?")) {
-            return;
-        }
-
         setIsWorking(true);
         try {
             const res = await generateMcpUrl();
             if (res.success) {
                 setUrl(res.url);
                 setHasToken(true);
+                closeConfirm();
             } else {
                 errorToast(res.error);
             }
@@ -329,14 +330,13 @@ export function ClaudeIntegration({
     }
 
     async function handleRevoke() {
-        if (!window.confirm("Disconnect Claude? The URL will stop working.")) return;
-
         setIsWorking(true);
         try {
             const res = await revokeMcpUrl();
             if (res.success) {
                 setUrl(null);
                 setHasToken(false);
+                closeConfirm();
                 successToast("Claude disconnected");
             } else {
                 errorToast(res.error);
@@ -406,6 +406,7 @@ export function ClaudeIntegration({
             if (res.success) {
                 setSheet(null);
                 setIsEditingPattern(false);
+                closeConfirm();
                 successToast("Google Sheet disconnected");
             } else {
                 errorToast(res.error);
@@ -472,7 +473,8 @@ export function ClaudeIntegration({
                 <div className="mt-6 flex flex-wrap items-center gap-2">
                     <Button
                         variant={hasToken ? "tertiary" : "primary"}
-                        onPress={handleGenerate}
+                        // Notun URL banale purono ta kaj korbe na, tai age jiggesh kori
+                        onPress={hasToken ? () => setConfirming("newUrl") : handleGenerate}
                         isPending={isWorking}
                         className={hasToken ? softBtn : primaryBtn}
                     >
@@ -482,7 +484,7 @@ export function ClaudeIntegration({
                     {hasToken && (
                         <Button
                             variant="tertiary"
-                            onPress={handleRevoke}
+                            onPress={() => setConfirming("claude")}
                             isDisabled={isWorking}
                             className={disconnectBtn}
                         >
@@ -571,7 +573,7 @@ export function ClaudeIntegration({
                                         </Button>
                                         <Button
                                             variant="tertiary"
-                                            onPress={handleDisconnectSheet}
+                                            onPress={() => setConfirming("sheet")}
                                             isPending={isSheetWorking}
                                             className={disconnectBtn}
                                         >
@@ -632,6 +634,37 @@ export function ClaudeIntegration({
                     )}
                 </Section>
             )}
+
+            {/* ================= Confirm popups ================= */}
+            <ConfirmModal
+                isOpen={confirming === "newUrl"}
+                onClose={closeConfirm}
+                onConfirm={handleGenerate}
+                isPending={isWorking}
+                title="Generate a new URL?"
+                description="Your current URL will stop working. You will need to add the new one to Claude."
+                confirmLabel="Generate"
+            />
+            <ConfirmModal
+                isOpen={confirming === "claude"}
+                onClose={closeConfirm}
+                onConfirm={handleRevoke}
+                isPending={isWorking}
+                title="Disconnect Claude?"
+                description="Your private URL will stop working and Claude can no longer save jobs here. The jobs you already saved will stay."
+                confirmLabel="Disconnect"
+                danger
+            />
+            <ConfirmModal
+                isOpen={confirming === "sheet"}
+                onClose={closeConfirm}
+                onConfirm={handleDisconnectSheet}
+                isPending={isSheetWorking}
+                title="Disconnect Google Sheet?"
+                description="New jobs will no longer be added to your sheet, and your column order here will be removed. The sheet itself will not change."
+                confirmLabel="Disconnect"
+                danger
+            />
         </div>
     );
 }

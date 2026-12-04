@@ -1,37 +1,10 @@
-"use client";
-
 import type { ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import { FaLinkedin, FaGithub } from "react-icons/fa6";
 import Logo from "../logo";
-
-// Typed as a cubic-bezier tuple so Framer Motion accepts it for `ease`
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+import Reveal from "./Reveal";
 
 const LINKEDIN_URL = "https://www.linkedin.com/in/krisno-ghosh/";
 const GITHUB_URL = "https://github.com/krisnokumarghosh";
-
-type RevealProps = {
-  children: ReactNode;
-  delay?: number;
-  className?: string;
-};
-
-/* Reusable "rise in when scrolled into view" wrapper */
-function Reveal({ children, delay = 0, className = "" }: RevealProps) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      className={className}
-      initial={reduce ? false : { opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.4 }}
-      transition={{ duration: 0.8, delay, ease: EASE }}
-    >
-      {children}
-    </motion.div>
-  );
-}
 
 /* Pill used for LinkedIn / GitHub */
 const chipBase =
@@ -49,8 +22,6 @@ function SlideIcon({ children }: { children: ReactNode }) {
 }
 
 export default function Footer() {
-  const reduce = useReducedMotion();
-
   return (
     <footer className="w-full overflow-hidden bg-[#141414] text-white">
       {/* Thin line between page content and footer */}
@@ -69,29 +40,27 @@ export default function Footer() {
         </div>
 
         {/* ============ Full-bleed watermark (edge to edge) ============ */}
-        <motion.svg
-          aria-hidden="true"
-          viewBox="0 0 1000 190"
-          className="my-14 block w-full select-none lg:my-0"
-          initial={reduce ? false : { opacity: 0, y: 70 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 1.3, ease: EASE }}
-        >
-          <text
-            x={0}
-            y={172}
-            textLength={1000}
-            lengthAdjust="spacing"
-            fontSize={236}
-            fontWeight={800}
-            letterSpacing={-8}
-            fontFamily="inherit"
-            className="fill-white/[0.07] transition-[fill] duration-700 hover:fill-white/[0.14]"
+        <Reveal variant="rise-far" className="my-14 w-full lg:my-0">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1000 190"
+            className="block w-full select-none"
           >
-            JTracker
-          </text>
-        </motion.svg>
+            <text
+              x={0}
+              y={172}
+              textLength={1000}
+              lengthAdjust="spacing"
+              fontSize={236}
+              fontWeight={800}
+              letterSpacing={-8}
+              fontFamily="inherit"
+              className="fill-white/[0.07] transition-[fill] duration-700 hover:fill-white/[0.14]"
+            >
+              JTracker
+            </text>
+          </svg>
+        </Reveal>
 
         {/* ============ Bottom: subtitle, chips, legal bar ============ */}
         <div className="mx-auto w-full max-w-294 px-6">
@@ -102,7 +71,7 @@ export default function Footer() {
             </p>
           </Reveal>
 
-          <Reveal delay={0.1} className="mt-8 flex flex-wrap items-center gap-3">
+          <Reveal delay={80} className="mt-8 flex flex-wrap items-center gap-3">
             <a
               href={LINKEDIN_URL}
               target="_blank"
@@ -129,13 +98,7 @@ export default function Footer() {
           </Reveal>
 
           {/* Divider draws in from the left */}
-          <motion.div
-            className="mt-14 h-px w-full origin-left bg-white/10"
-            initial={reduce ? false : { scaleX: 0 }}
-            whileInView={{ scaleX: 1 }}
-            viewport={{ once: true, amount: 1 }}
-            transition={{ duration: 1.1, ease: EASE }}
-          />
+          <Reveal variant="draw" className="mt-14 h-px w-full bg-white/10" />
 
           <div className="mt-6 flex flex-col items-start justify-between gap-4 text-sm text-zinc-400 sm:flex-row sm:items-center">
             <p>© {new Date().getFullYear()} JTracker. All rights reserved.</p>

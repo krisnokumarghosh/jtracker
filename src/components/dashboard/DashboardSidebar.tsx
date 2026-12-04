@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Avatar, Drawer, useOverlayState } from "@heroui/react";
 import gsap from "gsap";
 import { authClient } from "@/lib/auth-client";
+import { errorToast } from "@/lib/toasts";
 import {
   ArrowRightFromSquare,
   Bars,
@@ -13,9 +14,10 @@ import {
   Calendar,
   Comment,
   Gear,
+  Globe,
   House,
 } from "@gravity-ui/icons";
-import LogoLight from "../logoLight";
+import { ConfirmModal } from "./ConfirmModal";
 import { NewApplicationModal } from "./NewApplicationModal";
 
 /* ---------------- Config: route ar brand name ekhane change koro ---------------- */
@@ -33,7 +35,7 @@ const MAIN_NAV = [
 const BOTTOM_NAV = [{ label: "Settings", href: "/dashboard/settings", icon: Gear }];
 
 // Mobile bottom bar e shudhu prothom 3 ta page. Onno page chaile ekhane change koro.
-// Shob page gulo mobile drawer ("Menu") er bhitore thakbe.
+// Baki page gulo drawer ("Menu") er bhitore thakbe.
 const MOBILE_NAV_ITEMS = MAIN_NAV.slice(0, 3);
 const DRAWER_ONLY_ITEMS = [...MAIN_NAV.slice(3), ...BOTTOM_NAV];
 
@@ -73,38 +75,27 @@ function getDisplayName(user: SidebarUser) {
   return user.name?.trim() || user.email?.split("@")[0] || "Account";
 }
 
-/* ---------------- Shared: desktop sidebar ar mobile drawer duijayga-tei lage ---------------- */
+/* ---------------- Brand, menu, avatar ar logout ---------------- */
 
 function Brand() {
   return (
     <Link
       href="/"
-      className={` rounded-lg text-xl font-semibold tracking-tight text-white ${focusRing}`}
+      className={`rounded-lg text-xl font-semibold tracking-tight text-white ${focusRing}`}
     >
       {BRAND_NAME}
     </Link>
   );
 }
 
-type NavProps = {
-  pathname: string;
-  itemClassName?: string;
-  onNavigate?: () => void;
-};
-
-function NavGroup({
-  items,
-  pathname,
-  itemClassName = "",
-  onNavigate,
-}: NavProps & { items: typeof MAIN_NAV }) {
+function NavGroup({ items, pathname }: { items: typeof MAIN_NAV; pathname: string }) {
   const activeIndex = items.findIndex((item) => isActivePath(pathname, item.href));
 
   return (
     <div className="relative flex flex-col gap-1">
       {/* Active pill ta ek item theke arek item-e slide kore.
           Protita row 3rem: h-11 (2.75rem) + gap-1 (0.25rem) */}
-      <span aria-hidden="true" className={`pointer-events-none absolute inset-0 ${itemClassName}`}>
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0">
         <span
           className={`block h-11 rounded-full bg-white/10 transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${
             activeIndex === -1 ? "opacity-0" : ""
@@ -120,9 +111,8 @@ function NavGroup({
           <Link
             key={href}
             href={href}
-            onClick={onNavigate}
             aria-current={active ? "page" : undefined}
-            className={`${rowClass} relative ${itemClassName} ${
+            className={`${rowClass} relative ${
               active ? "text-white" : "text-zinc-400 hover:bg-white/5 hover:text-white"
             }`}
           >
@@ -135,55 +125,69 @@ function NavGroup({
   );
 }
 
-function NavList(props: NavProps) {
+function NavList({ pathname }: { pathname: string }) {
   return (
     <nav aria-label="Dashboard" className="flex flex-1 flex-col justify-between gap-6">
-      <NavGroup items={MAIN_NAV} {...props} />
-      <NavGroup items={BOTTOM_NAV} {...props} />
+      <NavGroup items={MAIN_NAV} pathname={pathname} />
+      <NavGroup items={BOTTOM_NAV} pathname={pathname} />
     </nav>
   );
 }
 
 // Google account-er chobi; na thakle ba load na hole initials
-function UserAvatar({ user }: { user: SidebarUser }) {
+function UserAvatar({ user, size = "sm" }: { user: SidebarUser; size?: "sm" | "md" }) {
   return (
-    <Avatar size="sm">
+    <Avatar size={size} className="shrink-0 rounded-full">
       {user.image && <Avatar.Image src={user.image} alt="" referrerPolicy="no-referrer" />}
       <Avatar.Fallback className="text-black">{getInitials(getDisplayName(user))}</Avatar.Fallback>
     </Avatar>
   );
 }
 
-function LogoutButton({ className = "" }: { className?: string }) {
+// Desktop menu-te ek row, mobile drawer-e puro width button, tai class ta baire theke ashe
+function LogoutButton({ onClick, className }: { onClick: () => void; className: string }) {
+  return (
+    <button type="button" onClick={onClick} className={`cursor-pointer ${className}`}>
+      <ArrowRightFromSquare className="h-4.5 w-4.5 shrink-0" />
+      Log out
+    </button>
+  );
+}
+
+function LogoutConfirm({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
 
   const signOut = async () => {
-    if (signingOut) return;
     setSigningOut(true);
 
-    const { error } = await authClient.signOut();
+    // Internet na thakle signOut error ferot na diye throw kore
+    const failed = await authClient.signOut().then(
+      ({ error }) => !!error,
+      () => true,
+    );
 
-    if (error) {
-      console.log("signOut error:", error);
+    if (failed) {
+      errorToast("Could not log out. Please try again.");
       setSigningOut(false);
       return;
     }
 
+    // Login page asha porjonto popup ta loading obosthay thake
     router.push("/login");
     router.refresh();
   };
 
   return (
-    <button
-      type="button"
-      onClick={signOut}
-      disabled={signingOut}
-      className={`${rowClass} ${className} cursor-pointer text-red-400 hover:bg-red-400/10 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-60`}
-    >
-      <ArrowRightFromSquare className="h-4.5 w-4.5 shrink-0" />
-      {signingOut ? "Logging out..." : "Log out"}
-    </button>
+    <ConfirmModal
+      isOpen={isOpen}
+      onClose={onClose}
+      onConfirm={signOut}
+      isPending={signingOut}
+      title="Log out?"
+      description="You will need to sign in again to see your applications."
+      confirmLabel="Log out"
+    />
   );
 }
 
@@ -234,7 +238,7 @@ function BarsIcon({ size, className }: { size: number; className?: string }) {
   );
 }
 
-function UserMenu({ user }: { user: SidebarUser }) {
+function UserMenu({ user, onLogout }: { user: SidebarUser; onLogout: () => void }) {
   const panelId = useId();
 
   const [open, setOpen] = useState(false);
@@ -365,7 +369,10 @@ function UserMenu({ user }: { user: SidebarUser }) {
             <p className="text-xs text-zinc-500">Signed in as</p>
             <p className="mt-0.5 truncate text-sm font-medium">{user.email ?? "No email"}</p>
           </div>
-          <LogoutButton className="um-item" />
+          <LogoutButton
+            onClick={onLogout}
+            className={`um-item ${rowClass} text-red-400 hover:bg-red-400/10 hover:text-red-300`}
+          />
         </div>
 
         {/* trigger button */}
@@ -388,93 +395,22 @@ function UserMenu({ user }: { user: SidebarUser }) {
   );
 }
 
-/* ---------------- Mobile drawer (HeroUI Drawer, left side) ---------------- */
+/* ---------------- Mobile: Menu tab ar niche theke otha drawer ---------------- */
 
-// Drawer er content shudhu open hole mount hoy, tai ei effect protibar
-// drawer khulle ekbar kore cholbe (nav item gulo ek ek kore slide in hobe).
-function DrawerContent({
+const drawerRowClass = `flex h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${focusRing}`;
+
+function MobileMenu({
   user,
   pathname,
-  onNavigate,
+  onLogout,
 }: {
   user: SidebarUser;
   pathname: string;
-  onNavigate: () => void;
+  onLogout: () => void;
 }) {
-  const scope = useRef<HTMLDivElement>(null);
-  const displayName = getDisplayName(user);
-
-  useEffect(() => {
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reduced) return;
-
-    const ctx = gsap.context(() => {
-      // nav item: bam theke slide in, ek ek kore
-      gsap.fromTo(
-        ".dm-item",
-        { opacity: 0, x: -18 },
-        {
-          opacity: 1,
-          x: 0,
-          duration: 0.45,
-          ease: "power3.out",
-          stagger: 0.06,
-          delay: 0.12,
-          clearProps: "opacity,transform",
-        },
-      );
-
-      // footer: niche theke uthe ashe
-      gsap.fromTo(
-        ".dm-footer",
-        { opacity: 0, y: 14 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.5,
-          ease: "power3.out",
-          delay: 0.35,
-          clearProps: "opacity,transform",
-        },
-      );
-    }, scope);
-
-    return () => ctx.revert();
-  }, []);
-
-  return (
-    <div ref={scope} className="flex h-full min-h-0 flex-col">
-      <Drawer.Header className="h-16 shrink-0 flex-row items-center px-7">
-        <Drawer.Heading>
-          <Brand />
-        </Drawer.Heading>
-      </Drawer.Header>
-
-      <Drawer.Body className="m-0 flex flex-col px-3 py-2">
-        <NavList pathname={pathname} itemClassName="dm-item" onNavigate={onNavigate} />
-      </Drawer.Body>
-
-      <Drawer.Footer className="dm-footer mt-0 flex-col items-stretch gap-1 border-t border-white/10 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-center gap-3 px-4 py-2">
-          <UserAvatar user={user} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-white">{displayName}</p>
-            <p className="truncate text-xs text-zinc-500">{user.email ?? "No email"}</p>
-          </div>
-        </div>
-        <LogoutButton />
-      </Drawer.Footer>
-    </div>
-  );
-}
-
-function MobileMenuDrawer({ user }: { user: SidebarUser }) {
-  const pathname = usePathname();
   const state = useOverlayState();
 
-  // Bottom bar e na thaka page (jemon Calendar) active thakle Menu button highlight hobe
+  // Bottom bar e na thaka page (jemon Settings) active thakle Menu tab ta highlight hobe
   const hasHiddenActive = DRAWER_ONLY_ITEMS.some((i) => isActivePath(pathname, i.href));
 
   return (
@@ -492,14 +428,68 @@ function MobileMenuDrawer({ user }: { user: SidebarUser }) {
       </button>
 
       <Drawer state={state}>
-        <Drawer.Backdrop variant="blur" className="bg-black/60 backdrop-blur-[3px]">
-          <Drawer.Content placement="left">
+        <Drawer.Backdrop className="bg-black/50 backdrop-blur-sm">
+          <Drawer.Content placement="bottom">
             <Drawer.Dialog
-              aria-label="Navigation menu"
-              className="h-full w-[85vw] max-w-75 border-r border-white/10 bg-[#141414] p-0 text-zinc-100 shadow-2xl shadow-black/60"
+              aria-label="Menu"
+              className="overflow-y-auto rounded-t-3xl border-t border-white/10 bg-[#1C1C1C] p-5 pb-[max(2rem,env(safe-area-inset-bottom))] text-zinc-100"
             >
-              <Drawer.CloseTrigger className="top-3.5 h-9 w-9 rounded-full bg-white/6 text-zinc-300 hover:bg-white/10 hover:text-white" />
-              <DrawerContent user={user} pathname={pathname} onNavigate={state.close} />
+              <div className="mb-4 flex items-center justify-between">
+                <Brand />
+                <Drawer.CloseTrigger
+                  aria-label="Close menu"
+                  className="static h-9 w-9 rounded-full bg-white/10 text-white hover:bg-white/15"
+                />
+              </div>
+
+              <nav aria-label="More pages" className="mb-4 flex flex-col gap-1.5">
+                {DRAWER_ONLY_ITEMS.map(({ label, href, icon: ItemIcon }) => {
+                  const active = isActivePath(pathname, href);
+
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      onClick={state.close}
+                      aria-current={active ? "page" : undefined}
+                      className={`${drawerRowClass} ${
+                        active ? "bg-white/10 text-white" : "text-zinc-300 active:bg-white/5"
+                      }`}
+                    >
+                      <ItemIcon
+                        className={`h-4.5 w-4.5 shrink-0 ${active ? "text-white" : "text-zinc-500"}`}
+                      />
+                      {label}
+                    </Link>
+                  );
+                })}
+
+                {/* "Home" mane dashboard-er Home, tai landing page-er nam alada */}
+                <Link
+                  href="/"
+                  onClick={state.close}
+                  className={`${drawerRowClass} text-zinc-300 active:bg-white/5`}
+                >
+                  <Globe className="h-4.5 w-4.5 shrink-0 text-zinc-500" />
+                  Back to website
+                </Link>
+              </nav>
+
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
+                <div className="flex items-center gap-3">
+                  <UserAvatar user={user} size="md" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-white">
+                      {getDisplayName(user)}
+                    </p>
+                    <p className="truncate text-xs text-zinc-400">{user.email ?? "No email"}</p>
+                  </div>
+                </div>
+                <LogoutButton
+                  onClick={onLogout}
+                  className={`mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white/10 text-sm font-medium text-white transition-colors hover:bg-white hover:text-[#141414] ${focusRing}`}
+                />
+              </div>
             </Drawer.Dialog>
           </Drawer.Content>
         </Drawer.Backdrop>
@@ -512,6 +502,8 @@ function MobileMenuDrawer({ user }: { user: SidebarUser }) {
 
 export function DashboardSidebar({ user }: { user: SidebarUser }) {
   const pathname = usePathname();
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
+  const askLogout = () => setConfirmingLogout(true);
 
   return (
     <>
@@ -531,7 +523,7 @@ export function DashboardSidebar({ user }: { user: SidebarUser }) {
         </div>
 
         <div className="mt-1 border-t border-white/10 pt-2">
-          <UserMenu user={user} />
+          <UserMenu user={user} onLogout={askLogout} />
         </div>
       </aside>
 
@@ -563,9 +555,12 @@ export function DashboardSidebar({ user }: { user: SidebarUser }) {
             })}
           </nav>
 
-          <MobileMenuDrawer user={user} />
+          <MobileMenu user={user} pathname={pathname} onLogout={askLogout} />
         </div>
       </div>
+
+      {/* Drawer-er baire: bhitore thakle popup-e swipe korle pichoner drawer ta nore jeto */}
+      <LogoutConfirm isOpen={confirmingLogout} onClose={() => setConfirmingLogout(false)} />
     </>
   );
 }

@@ -100,7 +100,8 @@ export function ApplicationCalendar({
         </div>
       </div>
 
-      <div className="mt-5 grid flex-1 grid-cols-7 content-between justify-items-center gap-y-1.5 @4xl:gap-y-1">
+      {/* gap-1.5: phone-e gol gulo puro column jure thake, gap na dile ekta arektar gaye lege jay */}
+      <div className="mt-5 grid flex-1 grid-cols-7 content-between justify-items-center gap-1.5 @4xl:gap-y-1">
         {DAY_LABELS.map((label) => (
           <span key={label} className="pb-1 text-xs text-zinc-500">
             {label}

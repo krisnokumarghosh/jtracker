@@ -78,7 +78,7 @@ function CalendarSkeleton({ className }: { className: string }) {
         </div>
       </div>
 
-      <div className="mt-5 grid flex-1 grid-cols-7 content-between justify-items-center gap-y-1.5 @4xl:gap-y-1">
+      <div className="mt-5 grid flex-1 grid-cols-7 content-between justify-items-center gap-1.5 @4xl:gap-y-1">
         {Array.from({ length: 7 }, (_, i) => (
           <div key={i} className="flex h-5 items-center pb-1">
             <Bar tone="bg-white/5" className="h-2.5 w-6" />

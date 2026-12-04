@@ -31,9 +31,9 @@ export default async function ApplicationDetailsPage({ params }: Props) {
 
   if (!app || app.error || !app._id) notFound();
 
-  // pb-24: mobile-e niche bottom bar ache, tai beshi jayga
+  // pb-24: md-er niche bottom bar ache, tai beshi jayga
   return (
-    <div className="px-4 pb-24 pt-6 sm:px-6 sm:pb-10 sm:pt-8 lg:px-8">
+    <div className="px-4 pb-24 pt-6 sm:px-6 sm:pt-8 md:pb-10 lg:px-8">
       <ApplicationDetailsClient app={app as Applications} />
     </div>
   );
