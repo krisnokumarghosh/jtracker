@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getUserSession } from "@/lib/core/session";
 import { getIntegrationStatus } from "@/lib/db/mcpSettings";
 import { ClaudeIntegration } from "@/components/dashboard/ClaudeIntegration";
+import { PageHeader } from "@/components/dashboard/PageHeader";
 
 export const metadata = {
   title: "Settings | JTracker",
@@ -19,22 +20,20 @@ export default async function SettingsPage() {
   // Token ache kina, sheet connect kora ache kina
   const status = await getIntegrationStatus(user.id);
 
+  // Applications page-er moto: ekta panel, upore title bar, height sidebar-er soman
+  // (upore niche 0.75rem faka). Jayga na dhorle title-er nicher ongsho ta scroll kore.
+  // Phone ar khub choto window-te puro page scroll kore.
   return (
-    <div className="px-4 pb-24 pt-6 sm:px-6 sm:pb-10 sm:pt-10 lg:px-8">
-      <div className="mb-6">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-          Settings
-        </h1>
-        <p className="mt-1 text-sm text-zinc-400">
-          Connect Claude so you can save a job just by sharing its link.
-        </p>
-      </div>
+    <div className="px-4 pt-6 pb-24 sm:px-6 md:py-3 lg:px-8">
+      <div className="@container flex flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#1C1C1C] md:[@media(min-height:40rem)]:h-[calc(100dvh-1.5rem)]">
+        <PageHeader title="Settings" />
 
-      <ClaudeIntegration
-        initialHasToken={status.hasToken}
-        initialSheet={status.sheet}
-        serviceAccountEmail={status.serviceAccountEmail}
-      />
+        <ClaudeIntegration
+          initialHasToken={status.hasToken}
+          initialSheet={status.sheet}
+          serviceAccountEmail={status.serviceAccountEmail}
+        />
+      </div>
     </div>
   );
 }

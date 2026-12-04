@@ -8,16 +8,21 @@ import { getApplication } from "@/lib/api/application";
 import { Applications } from "@/lib/dataInterfase/application";
 import ApplicationDetailsClient from "@/components/dashboard/ApplicationDetailsClient";
 
-export const metadata = {
-  title: "Application Details | JTracker",
-  description: "View and edit your saved job application",
-};
+type Props = { params: Promise<{ id: string }> };
 
-export default async function ApplicationDetailsPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+// Browser tab-e company-r nam dekhay. Page-o same fetch kore, Next duita-ke
+// ekta request-e mile dey, tai extra kono request jay na.
+export async function generateMetadata({ params }: Props) {
+  const { id } = await params;
+  const app = await getApplication(id);
+
+  return {
+    title: `${app?.companyName || "Application"} | JTracker`,
+    description: "View and edit your saved job application",
+  };
+}
+
+export default async function ApplicationDetailsPage({ params }: Props) {
   const user = await getUserSession();
   if (!user) redirect("/login");
 
@@ -28,7 +33,7 @@ export default async function ApplicationDetailsPage({
 
   // pb-24: mobile-e niche bottom bar ache, tai beshi jayga
   return (
-    <div className="px-4 pb-24 pt-6 sm:px-6 sm:pb-10 sm:pt-10 lg:px-8">
+    <div className="px-4 pb-24 pt-6 sm:px-6 sm:pb-10 sm:pt-8 lg:px-8">
       <ApplicationDetailsClient app={app as Applications} />
     </div>
   );

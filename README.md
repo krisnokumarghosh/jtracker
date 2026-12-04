@@ -192,7 +192,7 @@ jtracker/
 │   │   │   ├── settings/
 │   │   │   │   ├── loading.tsx
 │   │   │   │   └── page.tsx        # Claude MCP + Google Sheets config
-│   │   │   └── layout.tsx          # Sidebar + navbar shell
+│   │   │   └── layout.tsx          # Sidebar shell
 │   │   ├── (home)/
 │   │   │   ├── login/page.tsx      # Auth page
 │   │   │   └── page.tsx            # Landing page
@@ -214,10 +214,10 @@ jtracker/
 │   │   │   ├── ApplicationDetailsClient.tsx  # Client wrapper
 │   │   │   ├── ApplicationsView.tsx          # List, search, filter, pagination
 │   │   │   ├── ClaudeIntegration.tsx         # MCP + Sheets settings UI
-│   │   │   ├── DashboardNav.tsx
 │   │   │   ├── DashboardSidebar.tsx
 │   │   │   ├── DashboardStats.tsx            # KPI cards
 │   │   │   ├── NewApplicationModal.tsx       # Add application modal / drawer
+│   │   │   ├── PageHeader.tsx                # Shared page title
 │   │   │   ├── StatusBadge.tsx               # Reusable status pill
 │   │   │   └── WeeklyApplicationChart.tsx    # Weekly chart
 │   │   ├── home/

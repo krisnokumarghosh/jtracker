@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Avatar, Drawer, useOverlayState } from "@heroui/react";
@@ -9,69 +9,48 @@ import { authClient } from "@/lib/auth-client";
 import {
   ArrowRightFromSquare,
   Bars,
-  BriefcaseFill,
+  Briefcase,
   Calendar,
-  CommentFill,
+  Comment,
   Gear,
-  HouseFill,
+  House,
 } from "@gravity-ui/icons";
-import { NewApplicationModal } from "./NewApplicationModal";
-import Logo from "../logo";
 import LogoLight from "../logoLight";
+import { NewApplicationModal } from "./NewApplicationModal";
 
-/* ------------------------------------------------------------------ */
-/* Config: ekhane tomar route ar brand name change koro                */
-/* ------------------------------------------------------------------ */
+/* ---------------- Config: route ar brand name ekhane change koro ---------------- */
 
 const BRAND_NAME = "JTracker";
 
-/* ------------------------------------------------------------------ */
-/* Icons (extra package lagbe na)                                      */
-/* ------------------------------------------------------------------ */
-
-const HomeIcon = ({ className }: { className?: string }) => (
-  <HouseFill className={className} />
-);
-
-const BriefcaseIcon = ({ className }: { className?: string }) => (
-  <BriefcaseFill className={className} />
-);
-
-const ChatIcon = ({ className }: { className?: string }) => (
-  <CommentFill className={className} />
-);
-
-const CalendarIcon = ({ className }: { className?: string }) => (
-  <Calendar className={className} />
-);
-
-const LogoutIcon = ({ className }: { className?: string }) => (
-  <ArrowRightFromSquare className={className} />
-);
-
-const SettingsIcon = ({ className }: { className?: string }) => (
-  <Gear className={className} />
-);
-
-/* ------------------------------------------------------------------ */
-/* Nav                                                                 */
-/* ------------------------------------------------------------------ */
-
-const NAV_ITEMS = [
-  { label: "Home", href: "/dashboard/home", icon: HomeIcon },
-  {
-    label: "Applications",
-    href: "/dashboard/applications",
-    icon: BriefcaseIcon,
-  },
-  { label: "Interviews", href: "/dashboard/interviews", icon: ChatIcon },
-  { label: "Calendar", href: "/dashboard/calendar", icon: CalendarIcon },
-  { label: "Settings", href: "/dashboard/settings", icon: SettingsIcon },
+const MAIN_NAV = [
+  { label: "Home", href: "/dashboard/home", icon: House },
+  { label: "Applications", href: "/dashboard/applications", icon: Briefcase },
+  { label: "Interviews", href: "/dashboard/interviews", icon: Comment },
+  { label: "Calendar", href: "/dashboard/calendar", icon: Calendar },
 ];
+
+// Roj lage na, tai main menu theke alada, niche account-er upore thake
+const BOTTOM_NAV = [{ label: "Settings", href: "/dashboard/settings", icon: Gear }];
 
 // Mobile bottom bar e shudhu prothom 3 ta page. Onno page chaile ekhane change koro.
 // Shob page gulo mobile drawer ("Menu") er bhitore thakbe.
-const MOBILE_NAV_ITEMS = NAV_ITEMS.slice(0, 3);
+const MOBILE_NAV_ITEMS = MAIN_NAV.slice(0, 3);
+const DRAWER_ONLY_ITEMS = [...MAIN_NAV.slice(3), ...BOTTOM_NAV];
+
+/* ---------------- Styles & helpers ---------------- */
+
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40";
+
+// Nav link ar logout, duitar-i same pill shape
+const rowClass = `flex h-11 w-full items-center gap-3 rounded-full px-4 text-left text-sm font-medium transition-colors ${focusRing}`;
+
+// Mobile bottom bar-er ekta tab
+function tabClass(active: boolean) {
+  return `flex h-full w-full cursor-pointer flex-col items-center gap-1 rounded-2xl py-2.5 text-[11px] font-medium transition-colors focus-visible:ring-inset ${focusRing} ${
+    active ? "text-white" : "text-zinc-500 hover:text-zinc-200"
+  }`;
+}
 
 function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -94,8 +73,88 @@ function getDisplayName(user: SidebarUser) {
   return user.name?.trim() || user.email?.split("@")[0] || "Account";
 }
 
-// Desktop dropdown ar mobile drawer, duto jaygatei same logout logic
-function useSignOut() {
+/* ---------------- Shared: desktop sidebar ar mobile drawer duijayga-tei lage ---------------- */
+
+function Brand() {
+  return (
+    <Link
+      href="/"
+      className={` rounded-lg text-xl font-semibold tracking-tight text-white ${focusRing}`}
+    >
+      {BRAND_NAME}
+    </Link>
+  );
+}
+
+type NavProps = {
+  pathname: string;
+  itemClassName?: string;
+  onNavigate?: () => void;
+};
+
+function NavGroup({
+  items,
+  pathname,
+  itemClassName = "",
+  onNavigate,
+}: NavProps & { items: typeof MAIN_NAV }) {
+  const activeIndex = items.findIndex((item) => isActivePath(pathname, item.href));
+
+  return (
+    <div className="relative flex flex-col gap-1">
+      {/* Active pill ta ek item theke arek item-e slide kore.
+          Protita row 3rem: h-11 (2.75rem) + gap-1 (0.25rem) */}
+      <span aria-hidden="true" className={`pointer-events-none absolute inset-0 ${itemClassName}`}>
+        <span
+          className={`block h-11 rounded-full bg-white/10 transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${
+            activeIndex === -1 ? "opacity-0" : ""
+          }`}
+          style={{ transform: `translateY(${Math.max(activeIndex, 0) * 3}rem)` }}
+        />
+      </span>
+
+      {items.map(({ label, href, icon: ItemIcon }, index) => {
+        const active = index === activeIndex;
+
+        return (
+          <Link
+            key={href}
+            href={href}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={`${rowClass} relative ${itemClassName} ${
+              active ? "text-white" : "text-zinc-400 hover:bg-white/5 hover:text-white"
+            }`}
+          >
+            <ItemIcon className="h-4.5 w-4.5 shrink-0" />
+            {label}
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+function NavList(props: NavProps) {
+  return (
+    <nav aria-label="Dashboard" className="flex flex-1 flex-col justify-between gap-6">
+      <NavGroup items={MAIN_NAV} {...props} />
+      <NavGroup items={BOTTOM_NAV} {...props} />
+    </nav>
+  );
+}
+
+// Google account-er chobi; na thakle ba load na hole initials
+function UserAvatar({ user }: { user: SidebarUser }) {
+  return (
+    <Avatar size="sm">
+      {user.image && <Avatar.Image src={user.image} alt="" referrerPolicy="no-referrer" />}
+      <Avatar.Fallback className="text-black">{getInitials(getDisplayName(user))}</Avatar.Fallback>
+    </Avatar>
+  );
+}
+
+function LogoutButton({ className = "" }: { className?: string }) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
 
@@ -115,12 +174,20 @@ function useSignOut() {
     router.refresh();
   };
 
-  return { signingOut, signOut };
+  return (
+    <button
+      type="button"
+      onClick={signOut}
+      disabled={signingOut}
+      className={`${rowClass} ${className} cursor-pointer text-red-400 hover:bg-red-400/10 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-60`}
+    >
+      <ArrowRightFromSquare className="h-4.5 w-4.5 shrink-0" />
+      {signingOut ? "Logging out..." : "Log out"}
+    </button>
+  );
 }
 
-/* ------------------------------------------------------------------ */
-/* Desktop user dropdown (GSAP "orchestrated easeReverse" animation)   */
-/* ------------------------------------------------------------------ */
+/* ---------------- Desktop account menu (GSAP "orchestrated easeReverse" animation) ---------------- */
 
 // 3 bar icon, open korle GSAP diye X hoye jay
 function BarsIcon({ size, className }: { size: number; className?: string }) {
@@ -169,7 +236,6 @@ function BarsIcon({ size, className }: { size: number; className?: string }) {
 
 function UserMenu({ user }: { user: SidebarUser }) {
   const panelId = useId();
-  const { signingOut, signOut } = useSignOut();
 
   const [open, setOpen] = useState(false);
 
@@ -278,47 +344,28 @@ function UserMenu({ user }: { user: SidebarUser }) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  const itemBase =
-    "um-item flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm transition-colors";
-
   return (
     <div ref={scope} className="relative">
       {/* backdrop: click korle dropdown bondho */}
       <div
         aria-hidden="true"
         onClick={toggle}
-        className={`um-backdrop fixed inset-0 z-900 bg-black/50 opacity-0 backdrop-blur-[2px] ${open ? "pointer-events-auto" : "pointer-events-none"
-          }`}
+        className={`um-backdrop fixed inset-0 z-900 bg-black/50 opacity-0 backdrop-blur-[2px] ${
+          open ? "pointer-events-auto" : "pointer-events-none"
+        }`}
       />
 
       <div className="relative z-1000">
         {/* panel (trigger er upore khole) */}
         <div
           id={panelId}
-          className="um-panel invisible absolute bottom-full left-0 right-0 mb-2 overflow-hidden rounded-2xl border border-white/10 bg-[#1c1c1c] p-1.5 text-zinc-100 shadow-xl"
+          className="um-panel invisible absolute right-0 bottom-full left-0 mb-2 rounded-3xl border border-white/10 bg-[#1C1C1C] p-1.5 text-zinc-100 shadow-xl"
         >
-          <div className="divide-y divide-white/10">
-          
-
-            {/* email */}
-            <div className={`${itemBase} flex-col items-start gap-0.5`}>
-              <span className="text-xs text-zinc-400">Signed in as</span>
-              <span className="w-full truncate font-medium">
-                {user.email ?? "No email"}
-              </span>
-            </div>
-
-            {/* logout */}
-            <button
-              type="button"
-              onClick={signOut}
-              disabled={signingOut}
-              className={`${itemBase} text-red-400 hover:text-red-300 disabled:opacity-60`}
-            >
-              <LogoutIcon />
-              {signingOut ? "Logging out..." : "Log out"}
-            </button>
+          <div className="um-item px-4 pt-3 pb-2.5">
+            <p className="text-xs text-zinc-500">Signed in as</p>
+            <p className="mt-0.5 truncate text-sm font-medium">{user.email ?? "No email"}</p>
           </div>
+          <LogoutButton className="um-item" />
         </div>
 
         {/* trigger button */}
@@ -330,26 +377,18 @@ function UserMenu({ user }: { user: SidebarUser }) {
           aria-haspopup="true"
           aria-controls={panelId}
           aria-label={open ? "Close account menu" : "Open account menu"}
-          className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-[#141414] p-2 text-left transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          className={`flex w-full cursor-pointer items-center gap-3 rounded-full bg-[#1C1C1C] py-2 pr-4 pl-2.5 text-left transition-colors hover:bg-[#282828] ${focusRing}`}
         >
-          <Avatar size="sm">
-            <Avatar.Fallback className=" text-black">
-              {getInitials(displayName)}
-            </Avatar.Fallback>
-          </Avatar>
-          <span className="min-w-0 flex-1 truncate text-sm font-medium">
-            {displayName}
-          </span>
-          <BarsIcon size={16} className="mr-1 text-zinc-400" />
+          <UserAvatar user={user} />
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">{displayName}</span>
+          <BarsIcon size={16} className="text-zinc-400" />
         </button>
       </div>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Mobile drawer (HeroUI Drawer, left side)                            */
-/* ------------------------------------------------------------------ */
+/* ---------------- Mobile drawer (HeroUI Drawer, left side) ---------------- */
 
 // Drawer er content shudhu open hole mount hoy, tai ei effect protibar
 // drawer khulle ekbar kore cholbe (nav item gulo ek ek kore slide in hobe).
@@ -363,7 +402,6 @@ function DrawerContent({
   onNavigate: () => void;
 }) {
   const scope = useRef<HTMLDivElement>(null);
-  const { signingOut, signOut } = useSignOut();
   const displayName = getDisplayName(user);
 
   useEffect(() => {
@@ -408,78 +446,25 @@ function DrawerContent({
 
   return (
     <div ref={scope} className="flex h-full min-h-0 flex-col">
-      {/* Header: logo + brand + close */}
-      <Drawer.Header className="flex items-center border-b border-white/10 px-5 py-4 pr-14">
-        <Drawer.Heading className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-white">
-          <Link href={"/"} className="flex items-center gap-2">
-          <LogoLight size={23}/>
-            {BRAND_NAME}
-          </Link>
+      <Drawer.Header className="h-16 shrink-0 flex-row items-center px-7">
+        <Drawer.Heading>
+          <Brand />
         </Drawer.Heading>
       </Drawer.Header>
 
-      {/* Nav */}
-      <Drawer.Body className="flex-1 overflow-y-auto px-3 py-4">
-        <p className="dm-item mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-          Menu
-        </p>
-
-        <nav aria-label="Dashboard" className="flex flex-col gap-1">
-          {NAV_ITEMS.map(({ label, href, icon: ItemIcon }) => {
-            const active = isActivePath(pathname, href);
-
-            return (
-              <Link
-                key={href}
-                href={href}
-                onClick={onNavigate}
-                aria-current={active ? "page" : undefined}
-                className={`dm-item group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/40 ${active
-                    ? "bg-white/10 text-white"
-                    : "text-zinc-300 hover:bg-white/5 hover:text-white"
-                  }`}
-              >
-                {/* active indicator */}
-                <span
-                  aria-hidden="true"
-                  className={`absolute left-0 top-1/2 h-5 w-0.75 -translate-y-1/2 rounded-r-full bg-white transition-all duration-200 ${active ? "opacity-100" : "h-0 opacity-0"
-                    }`}
-                />
-                <ItemIcon className="h-4.5 w-4.5 shrink-0 transition-transform duration-150 group-hover:scale-110" />
-                <span className="flex-1">{label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+      <Drawer.Body className="m-0 flex flex-col px-3 py-2">
+        <NavList pathname={pathname} itemClassName="dm-item" onNavigate={onNavigate} />
       </Drawer.Body>
 
-      {/* Footer: user + logout */}
-      <Drawer.Footer className="dm-footer flex flex-col gap-2 border-t border-white/10 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/3 p-2.5">
-          <Avatar size="sm">
-            <Avatar.Fallback className="text-black">
-              {getInitials(displayName)}
-            </Avatar.Fallback>
-          </Avatar>
+      <Drawer.Footer className="dm-footer mt-0 flex-col items-stretch gap-1 border-t border-white/10 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex items-center gap-3 px-4 py-2">
+          <UserAvatar user={user} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-white">
-              {displayName}
-            </p>
-            <p className="truncate text-xs text-zinc-500">
-              {user.email ?? "No email"}
-            </p>
+            <p className="truncate text-sm font-medium text-white">{displayName}</p>
+            <p className="truncate text-xs text-zinc-500">{user.email ?? "No email"}</p>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={signOut}
-          disabled={signingOut}
-          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/10 text-sm font-medium text-red-400 outline-none transition-all duration-150 hover:border-red-400/30 hover:bg-red-400/10 hover:text-red-300 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-red-400/40 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <LogoutIcon className="h-4 w-4" />
-          {signingOut ? "Logging out..." : "Log out"}
-        </button>
+        <LogoutButton />
       </Drawer.Footer>
     </div>
   );
@@ -490,125 +475,90 @@ function MobileMenuDrawer({ user }: { user: SidebarUser }) {
   const state = useOverlayState();
 
   // Bottom bar e na thaka page (jemon Calendar) active thakle Menu button highlight hobe
-  const hasHiddenActive = NAV_ITEMS.slice(MOBILE_NAV_ITEMS.length).some((i) =>
-    isActivePath(pathname, i.href),
-  );
-  const highlighted = state.isOpen || hasHiddenActive;
+  const hasHiddenActive = DRAWER_ONLY_ITEMS.some((i) => isActivePath(pathname, i.href));
 
   return (
-    <div className="h-full">
+    <>
       <button
         type="button"
         onClick={state.open}
         aria-haspopup="dialog"
         aria-expanded={state.isOpen}
         aria-label="Open menu"
-        className={`flex h-full w-full flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40 ${highlighted ? "text-white" : "text-zinc-500 hover:text-zinc-200"
-          }`}
+        className={tabClass(state.isOpen || hasHiddenActive)}
       >
-        <span className="flex h-5 w-5 items-center justify-center">
-          <Bars
-            className={`h-5 w-5 transition-transform duration-200 ${state.isOpen ? "scale-90" : ""
-              }`}
-          />
-        </span>
+        <Bars className="h-5 w-5" />
         Menu
       </button>
 
       <Drawer state={state}>
-        <Drawer.Backdrop
-          variant="blur"
-          className="bg-black/60 backdrop-blur-[3px]"
-        >
+        <Drawer.Backdrop variant="blur" className="bg-black/60 backdrop-blur-[3px]">
           <Drawer.Content placement="left">
             <Drawer.Dialog
               aria-label="Navigation menu"
               className="h-full w-[85vw] max-w-75 border-r border-white/10 bg-[#141414] p-0 text-zinc-100 shadow-2xl shadow-black/60"
             >
-              <Drawer.CloseTrigger className="text-zinc-400 hover:bg-white/10 hover:text-white" />
-              <DrawerContent
-                user={user}
-                pathname={pathname}
-                onNavigate={state.close}
-              />
+              <Drawer.CloseTrigger className="top-3.5 h-9 w-9 rounded-full bg-white/6 text-zinc-300 hover:bg-white/10 hover:text-white" />
+              <DrawerContent user={user} pathname={pathname} onNavigate={state.close} />
             </Drawer.Dialog>
           </Drawer.Content>
         </Drawer.Backdrop>
       </Drawer>
-    </div>
+    </>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Sidebar (desktop) + bottom bar (mobile)                             */
-/* ------------------------------------------------------------------ */
+/* ---------------- Sidebar (desktop) + bottom bar (mobile) ---------------- */
 
 export function DashboardSidebar({ user }: { user: SidebarUser }) {
   const pathname = usePathname();
 
   return (
     <>
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-white/10 bg-[#141414] px-4 py-5 text-zinc-100 md:flex">
-        {/* brand */}
-        <Link
-          href="/"
-          className="flex items-center gap-2 px-2 text-xl font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-        >
-          <LogoLight size={26}/>
-          {BRAND_NAME}
-        </Link>
+      {/* Desktop sidebar: page-er card gulor motoi ekta bhasha panel.
+          left-3 + w-61 = 16rem, layout-er md:pl-64 er soman */}
+      <aside className="fixed inset-y-3 left-3 z-40 hidden w-61 flex-col rounded-[28px] border border-white/10 bg-[#1C1C1C] p-2.5 text-zinc-100 md:flex">
+        <div className="mb-2 flex h-14 shrink-0 items-center px-4">
+          <Brand />
+        </div>
 
-        {/* new application */}
-        <NewApplicationModal />
+        <NewApplicationModal variant="sidebar" />
 
-        {/* nav */}
-        <nav aria-label="Dashboard" className="mt-6 flex flex-col gap-1">
-          {NAV_ITEMS.map(({ label, href, icon: ItemIcon }) => {
-            const active = isActivePath(pathname, href);
+        {/* Choto height-er screen-e (jemon phone landscape) shudhu menu ta scroll kore.
+            -mx-1 px-1: jate focus ring kete na jay */}
+        <div className="-mx-1 mt-3 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-1 [scrollbar-color:rgb(255_255_255/0.15)_transparent] [scrollbar-width:thin]">
+          <NavList pathname={pathname} />
+        </div>
 
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${active
-                    ? "bg-white/10 text-white"
-                    : "text-zinc-400 hover:bg-white/5 hover:text-white"
-                  }`}
-              >
-                <ItemIcon />
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-
-
-        {/* user dropdown */}
-        <div className="mt-auto">
+        <div className="mt-1 border-t border-white/10 pt-2">
           <UserMenu user={user} />
         </div>
       </aside>
 
-      {/* Mobile bottom bar: 3 ta page + Menu (drawer) button */}
+      {/* Mobile bottom bar: 3 ta page, majhe New application, sheshe Menu (drawer) */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#141414] pb-[env(safe-area-inset-bottom)] text-zinc-100 md:hidden">
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           <nav aria-label="Dashboard" className="contents">
-            {MOBILE_NAV_ITEMS.map(({ label, href, icon: ItemIcon }) => {
+            {MOBILE_NAV_ITEMS.map(({ label, href, icon: ItemIcon }, index) => {
               const active = isActivePath(pathname, href);
 
               return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40 ${active ? "text-white" : "text-zinc-500 hover:text-zinc-200"
-                    }`}
-                >
-                  <ItemIcon className="h-5 w-5" />
-                  {label}
-                </Link>
+                <Fragment key={href}>
+                  {/* Prothom 2 ta page-er por, mane bar-er thik majhkhane */}
+                  {index === 2 && (
+                    <div className="flex items-center justify-center">
+                      <NewApplicationModal variant="tab" />
+                    </div>
+                  )}
+                  <Link
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={tabClass(active)}
+                  >
+                    <ItemIcon className="h-5 w-5" />
+                    {label}
+                  </Link>
+                </Fragment>
               );
             })}
           </nav>

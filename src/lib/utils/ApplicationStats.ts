@@ -112,9 +112,24 @@ export function buildMonthCalendarData(
   };
 }
 
+// Chart-er shobcheye boro range (6 months) koto shoptah
+export const MAX_WEEKS = 26;
+
+// "Nov 16 – 22", mash bodlale "Nov 30 – Dec 6"
+function weekRange(weekStart: Date) {
+  const end = new Date(weekStart);
+  end.setDate(end.getDate() + 6);
+  const sameMonth = end.getMonth() === weekStart.getMonth();
+  return `${shortDate(weekStart)} – ${sameMonth ? end.getDate() : shortDate(end)}`;
+}
+
+function shortDate(date: Date) {
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
 export function buildWeeklyApplicationData(
   list: ApplicationRow[],
-  weeksToShow = 8,
+  weeksToShow: number,
 ): WeeklyPoint[] {
   // Protita week-er count ekta Map-e rakhi, key = week-start-er ISO date
   const countByWeek = new Map<string, number>();
@@ -135,7 +150,8 @@ export function buildWeeklyApplicationData(
     weekStart.setDate(weekStart.getDate() - i * 7);
 
     weeks.push({
-      label: weekStart.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      label: shortDate(weekStart),
+      range: weekRange(weekStart),
       count: countByWeek.get(weekStart.toISOString()) ?? 0,
     });
   }

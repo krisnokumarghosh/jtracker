@@ -1,139 +1,56 @@
 // File: app/(dash)/dashboard/applications/loading.tsx
 // Next.js auto-wraps the page in <Suspense> and shows this while the
 // server component is fetching. No client JS needed.
+// Layout ta ApplicationsView-er sathe mile (same panel, same @container
+// breakpoint), tai data ashle page lafay na.
 
-/* ─── tiny shimmer block helper ──────────────────────────────────── */
-function Shimmer({ className }: { className?: string }) {
-  return (
-    <div
-      className={`animate-pulse rounded-lg bg-white/8 ${className ?? ""}`}
-    />
-  );
-}
+import { ApplicationRowSkeleton } from "@/components/dashboard/ApplicationRowSkeleton";
+import { PageHeaderSkeleton } from "@/components/dashboard/PageHeader";
 
-/* ─── one skeleton table row ─────────────────────────────────────── */
-function SkeletonRow({ wide }: { wide?: boolean }) {
-  return (
-    <tr className="border-b border-white/5">
-      {/* Company & Role — always visible */}
-      <td className="px-5 py-4">
-        <Shimmer className={`mb-1.5 h-3.5 ${wide ? "w-36" : "w-28"}`} />
-        <Shimmer className="h-2.5 w-20" />
-      </td>
-
-      {/* Status badge — always visible */}
-      <td className="px-4 py-4">
-        <Shimmer className="h-5 w-20 rounded-full" />
-      </td>
-
-      {/* Type & Nature — sm+ */}
-      <td className="hidden px-4 py-4 sm:table-cell">
-        <Shimmer className={`h-3 ${wide ? "w-28" : "w-20"}`} />
-      </td>
-
-      {/* Location — md+ */}
-      <td className="hidden px-4 py-4 md:table-cell">
-        <Shimmer className={`h-3 ${wide ? "w-24" : "w-16"}`} />
-      </td>
-
-      {/* Salary — lg+ */}
-      <td className="hidden px-4 py-4 lg:table-cell">
-        <Shimmer className="h-3 w-24" />
-      </td>
-
-      {/* Date Applied — always visible */}
-      <td className="px-4 py-4">
-        <Shimmer className="h-3 w-20" />
-      </td>
-
-      {/* Actions — always visible */}
-      <td className="px-5 py-4 text-right">
-        <div className="flex items-center justify-end gap-1">
-          <Shimmer className="h-8 w-8 rounded-lg" />
-          <Shimmer className="h-8 w-8 rounded-lg" />
-        </div>
-      </td>
-    </tr>
-  );
-}
-
-/* ─── row width pattern so widths look natural, not uniform ────────── */
-const ROW_WIDTHS = [
-  true, false, true, false, false,
-  true, false, true, false, false,
-  true, false, true, false, false,
-];
+// ApplicationsView-er PAGE_SIZE-er soman
+const ROW_COUNT = 15;
 
 export default function ApplicationsLoading() {
   return (
-    <div className="px-4 pb-24 pt-6 sm:px-6 sm:pb-10 sm:pt-10 lg:px-8">
-      {/* Page heading */}
-      <div className="mb-6">
-        <Shimmer className="h-7 w-44 sm:w-56" />
-        <Shimmer className="mt-2 h-3.5 w-64 sm:w-80" />
-      </div>
+    <div
+      className="animate-pulse px-4 pt-6 pb-24 sm:px-6 md:py-3 lg:px-8"
+      aria-busy="true"
+      aria-label="Loading applications"
+    >
+      <div className="@container flex flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#1C1C1C] md:[@media(min-height:40rem)]:h-[calc(100dvh-1.5rem)]">
+        {/* Title bar */}
+        <PageHeaderSkeleton>
+          <div className="h-11 w-full rounded-full border border-white/8 bg-white/4 @2xl:w-72 @3xl:w-80" />
+        </PageHeaderSkeleton>
 
-      <div className="space-y-6">
-        {/* ── Filter bar ──────────────────────────────────────────── */}
-        <div className="rounded-2xl border border-white/10 bg-white/3 p-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            {/* Search input */}
-            <Shimmer className="h-9 min-w-55 flex-1 rounded-xl" />
-
-            {/* Filter chips */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Shimmer className="h-9 w-16 rounded-xl" />   {/* Search btn  */}
-              <Shimmer className="h-9 w-32 rounded-xl" />   {/* Status      */}
-              <Shimmer className="h-9 w-28 rounded-xl" />   {/* Job type    */}
-              <Shimmer className="h-9 w-28 rounded-xl" />   {/* Sort        */}
-            </div>
-          </div>
-
-          {/* Counter strip */}
-          <div className="mt-3 border-t border-white/5 pt-2.5">
-            <Shimmer className="h-3 w-32" />
-          </div>
+        {/* Filter strip */}
+        <div className="grid shrink-0 grid-cols-2 gap-2 border-y border-white/6 px-4 py-3 sm:px-6 @xl:grid-cols-4 @4xl:flex">
+          {["@4xl:w-46", "@4xl:w-36", "@4xl:w-36", "@4xl:ml-auto @4xl:w-25"].map((width, i) => (
+            <div
+              key={i}
+              className={`h-11 rounded-full border border-white/8 bg-white/4 @4xl:h-9 ${width}`}
+            />
+          ))}
         </div>
 
-        {/* ── Table ───────────────────────────────────────────────── */}
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/3">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              {/* Header */}
-              <thead>
-                <tr className="border-b border-white/10 bg-white/2">
-                  <th className="px-5 py-3.5">
-                    <Shimmer className="h-2.5 w-24" />
-                  </th>
-                  <th className="px-4 py-3.5">
-                    <Shimmer className="h-2.5 w-12" />
-                  </th>
-                  <th className="hidden px-4 py-3.5 sm:table-cell">
-                    <Shimmer className="h-2.5 w-20" />
-                  </th>
-                  <th className="hidden px-4 py-3.5 md:table-cell">
-                    <Shimmer className="h-2.5 w-16" />
-                  </th>
-                  <th className="hidden px-4 py-3.5 lg:table-cell">
-                    <Shimmer className="h-2.5 w-12" />
-                  </th>
-                  <th className="px-4 py-3.5">
-                    <Shimmer className="h-2.5 w-20" />
-                  </th>
-                  <th className="px-5 py-3.5 text-right">
-                    <Shimmer className="ml-auto h-2.5 w-14" />
-                  </th>
-                </tr>
-              </thead>
-
-              {/* Skeleton rows */}
-              <tbody>
-                {ROW_WIDTHS.map((wide, i) => (
-                  <SkeletonRow key={i} wide={wide} />
-                ))}
-              </tbody>
-            </table>
-          </div>
+        {/* List: panel-er theke boro hole niche kete jay, scroll lage na */}
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <table className="w-full border-collapse">
+            <thead className="hidden border-b border-white/6 @xl:table-header-group">
+              <tr>
+                <th colSpan={7} className="py-3 pl-4 sm:pl-6">
+                  <div className="flex h-5 items-center">
+                    <div className="h-3 w-16 rounded-full bg-white/5" />
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/6">
+              {Array.from({ length: ROW_COUNT }, (_, i) => (
+                <ApplicationRowSkeleton key={i} index={i} />
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

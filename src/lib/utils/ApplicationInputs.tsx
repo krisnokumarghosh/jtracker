@@ -42,6 +42,9 @@ export const errorClass = "mt-1.5 pl-4 text-xs text-red-400";
 const segmentClass =
   "rounded-md px-0.5 outline-none focus:bg-white/15 focus:text-white";
 
+// Required fields: HeroUI's Label draws the "*" itself, so don't add one by hand.
+// DateInput passes isRequired to its Label because a wrapper div sits in between.
+
 /* ------------------------------------------------------------------ */
 /* 1. TextInput                                                        */
 /* ------------------------------------------------------------------ */
@@ -75,9 +78,7 @@ export function TextInput({
       className={`flex flex-col ${className ?? ""}`}
       isDisabled={isDisabled}
     >
-      <Label className={labelClass}>
-        {label} {isRequired && <span className="text-red-400">*</span>}
-      </Label>
+      <Label className={labelClass}>{label}</Label>
       <Input
         type={type}
         placeholder={placeholder}
@@ -120,9 +121,7 @@ export function DropdownField({
       isDisabled={isDisabled}
       isRequired={isRequired}
     >
-      <Label className={labelClass}>
-        {label} {isRequired && <span className="text-red-400">*</span>}
-      </Label>
+      <Label className={labelClass}>{label}</Label>
       <Select.Trigger className={`${triggerClass} cursor-pointer`}>
         <Select.Value className="text-sm capitalize" />
         <Select.Indicator className="text-zinc-500" />
@@ -166,11 +165,11 @@ export function DateInput({
       onChange={onChange}
       minValue={minValue}
       isRequired={isRequired}
-      className={className}
+      className={`flex w-full ${className ?? ""}`}
     >
-      <div className="flex flex-col">
-        <Label className={labelClass}>
-          {label} {isRequired && <span className="text-red-400">*</span>}
+      <div className="flex flex-col gap-1">
+        <Label isRequired={isRequired} className={labelClass}>
+          {label}
         </Label>
         <DateField.Group className={`${triggerClass} justify-start gap-1`}>
           <DateField.Input>

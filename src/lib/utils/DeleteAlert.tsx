@@ -44,8 +44,8 @@ const DeleteAlert = ({
   };
 
   const defaultButtonClass = showText
-    ? "inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-transparent px-3 text-xs font-medium text-zinc-400 transition-colors hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/40 cursor-pointer"
-    : "bg-transparent inline-flex items-center justify-center rounded-lg p-2 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400 cursor-pointer";
+    ? "inline-flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-transparent px-3 text-xs font-medium text-zinc-400 transition-colors hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/40 cursor-pointer"
+    : "bg-transparent inline-flex items-center justify-center rounded-full p-2 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400 cursor-pointer";
 
   return (
     <AlertDialog>
@@ -61,7 +61,7 @@ const DeleteAlert = ({
       <AlertDialog.Backdrop>
         <AlertDialog.Container>
           <AlertDialog.Dialog className="sm:max-w-md bg-[#141414] border border-white/10">
-            <AlertDialog.CloseTrigger className="bg-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-700" />
+            <AlertDialog.CloseTrigger className="rounded-full bg-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-700" />
             <AlertDialog.Header>
               <AlertDialog.Heading className="text-white">Delete application?</AlertDialog.Heading>
             </AlertDialog.Header>
@@ -78,7 +78,7 @@ const DeleteAlert = ({
               <Button
                 slot="close"
                 variant="tertiary"
-                className="bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-white"
+                className="rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-white"
               >
                 Cancel
               </Button>
@@ -86,6 +86,7 @@ const DeleteAlert = ({
                 variant="danger"
                 onClick={handleDelete}
                 isDisabled={isDeleting}
+                className="rounded-full"
               >
                 {isDeleting ? "Deleting..." : "Delete"}
               </Button>

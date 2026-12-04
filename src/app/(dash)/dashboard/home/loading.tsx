@@ -1,50 +1,48 @@
-import React from "react";
+// Next.js page-er data ashar age eta dekhay. Layout ta asol page-er sathe
+// mile (same panel, same @container breakpoint), tai data ashle page lafay na.
 
-/* ------------------------------------------------------------------ */
-/* Dashboard Home — Loading skeleton                                   */
-/* Uses Tailwind animate-pulse only. No external CSS.                 */
-/* Mirrors the real page layout 1-to-1 so there's zero layout shift.  */
-/* ------------------------------------------------------------------ */
+import { PageHeaderSkeleton } from "@/components/dashboard/PageHeader";
 
-/** A single shimmering bone — round corners configurable via className */
-function Bone({
-  className = "",
-  style,
-}: {
-  className?: string;
-  style?: React.CSSProperties;
-}) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`animate-pulse rounded-lg bg-white/[0.07] ${className}`}
-      style={style}
-    />
-  );
+const panelClass = "rounded-[28px] border border-white/10 bg-[#1C1C1C]";
+
+// tone alada prop, karon className-e ar ekta bg dile bg-white/8-i jite jay
+function Bar({ className, tone = "bg-white/8" }: { className: string; tone?: string }) {
+  return <div className={`rounded-full ${tone} ${className}`} />;
 }
 
-/* ------------------------------------------------------------------ */
-/* Stats section  (5 cards matching DashboardStats)                   */
-/* ------------------------------------------------------------------ */
+// Panel-er title. hint dile nicher line-ta-o
+function HeadingSkeleton({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <div>
+      <div className="flex h-6 items-center">
+        <Bar className={`h-4 ${title}`} />
+      </div>
+      {hint && (
+        <div className="mt-0.5 flex h-5 items-center">
+          <Bar tone="bg-white/5" className={`h-3 ${hint}`} />
+        </div>
+      )}
+    </div>
+  );
+}
 
 function StatsSkeleton() {
   return (
-    <div className="mb-6">
-      {/* page title + subtitle */}
-      <Bone className="h-7 w-36 rounded-xl" />
-      <Bone className="mt-2 h-4 w-52" />
+    <div className={`@container overflow-hidden ${panelClass}`}>
+      <PageHeaderSkeleton />
 
-      {/* 5 stat cards */}
-      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, i) => (
+      <div className="grid grid-cols-2 @2xl:grid-cols-4 @4xl:grid-cols-5">
+        {Array.from({ length: 5 }, (_, i) => (
           <div
             key={i}
-            className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"
+            className="flex flex-col gap-1 border-t border-white/6 py-4 pr-2 pl-4 first:col-span-full sm:pl-6 @4xl:first:col-span-1"
           >
-            {/* label */}
-            <Bone className="h-3.5 w-28" />
-            {/* value */}
-            <Bone className="mt-3 h-8 w-14 rounded-xl" />
+            <div className="flex h-5 items-center">
+              <Bar tone="bg-white/5" className="h-3 w-24" />
+            </div>
+            <div className="flex h-9 items-center">
+              <Bar className="h-6 w-12" />
+            </div>
           </div>
         ))}
       </div>
@@ -52,118 +50,111 @@ function StatsSkeleton() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Weekly chart card  (matches WeeklyApplicationsChart)              */
-/* ------------------------------------------------------------------ */
-
-function ChartSkeleton() {
-  // Varied heights give the illusion of a real area chart
-  const barHeights = [35, 55, 42, 70, 50, 80, 38, 63];
-
+function ChartSkeleton({ className }: { className: string }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      {/* card header */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex-1 space-y-2">
-          <Bone className="h-5 w-44 rounded-xl" />
-          <Bone className="h-3.5 w-64" />
-        </div>
-        <Bone className="h-4 w-14 shrink-0" />
+    <div className={`@container flex flex-col p-5 sm:p-6 ${panelClass} ${className}`}>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <HeadingSkeleton title="w-36" hint="w-48" />
+        <Bar tone="bg-white/5" className="h-10 w-full @md:h-9 @md:w-60" />
       </div>
-
-      {/* fake area-chart bars */}
-      <div className="mt-6 px-2">
-        <div className="flex items-end gap-1.5 pb-5">
-          {barHeights.map((h, i) => (
-            <Bone
-              key={i}
-              className="flex-1 rounded-sm"
-              style={{ height: `${h}px` }}
-            />
-          ))}
-        </div>
-        {/* x-axis label row */}
-        <div className="flex justify-around">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Bone key={i} className="h-2.5 w-8" />
-          ))}
-        </div>
+      {/* Chart-er gridline gulo */}
+      <div className="mt-5 flex min-h-56 flex-1 flex-col justify-between pt-3 pb-7 pl-8">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="h-px bg-white/5" />
+        ))}
       </div>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Calendar card  (matches ApplicationCalendar)                      */
-/* ------------------------------------------------------------------ */
-
-function CalendarSkeleton() {
-  const COLS = 7;
-  const ROWS = 6;
-
+function CalendarSkeleton({ className }: { className: string }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      {/* card title + subtitle */}
-      <Bone className="h-5 w-40 rounded-xl" />
-      <Bone className="mt-1.5 h-3 w-52" />
-
-      {/* month navigation row */}
-      <div className="mt-4 flex items-center justify-between">
-        <Bone className="h-7 w-7 rounded-lg" />
-        <div className="flex flex-col items-center gap-1.5">
-          <Bone className="h-4 w-28" />
-          <Bone className="h-3 w-20" />
+    <div className={`flex flex-col p-5 sm:p-6 ${panelClass} ${className}`}>
+      <div className="flex items-start justify-between gap-3">
+        <HeadingSkeleton title="w-32" hint="w-24" />
+        <div className="flex gap-1.5">
+          <Bar className="h-9 w-9" />
+          <Bar className="h-9 w-9" />
         </div>
-        <Bone className="h-7 w-7 rounded-lg" />
       </div>
 
-      {/* day-of-week header */}
-      <div className="mt-3 mb-1.5 grid grid-cols-7 gap-1">
-        {Array.from({ length: COLS }).map((_, i) => (
-          <Bone key={i} className="mx-auto h-2.5 w-7" />
+      <div className="mt-5 grid flex-1 grid-cols-7 content-between justify-items-center gap-y-1.5 @4xl:gap-y-1">
+        {Array.from({ length: 7 }, (_, i) => (
+          <div key={i} className="flex h-5 items-center pb-1">
+            <Bar tone="bg-white/5" className="h-2.5 w-6" />
+          </div>
+        ))}
+        {Array.from({ length: 42 }, (_, i) => (
+          <Bar key={i} tone="bg-white/3" className="aspect-square w-full max-w-10 @4xl:max-w-8" />
         ))}
       </div>
 
-      {/* 6 × 7 date grid */}
-      <div className="grid grid-rows-6 gap-1">
-        {Array.from({ length: ROWS }).map((_, ri) => (
-          <div key={ri} className="grid grid-cols-7 gap-1">
-            {Array.from({ length: COLS }).map((_, ci) => (
-              <Bone key={ci} className="h-10 rounded-md" />
-            ))}
+      <div className="mt-4 flex h-4 items-center justify-end">
+        <Bar tone="bg-white/5" className="h-2.5 w-28" />
+      </div>
+    </div>
+  );
+}
+
+// Upcoming ar Needs follow-up
+function ListSkeleton({ className }: { className: string }) {
+  return (
+    <div className={`flex flex-col p-5 sm:p-6 ${panelClass} ${className}`}>
+      <HeadingSkeleton title="w-32" />
+      <div className="mt-3 -mb-2">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="flex h-13 items-center justify-between gap-4">
+            <div>
+              <div className="flex h-5 items-center">
+                <Bar className={`h-3.5 ${i % 2 ? "w-24" : "w-32"}`} />
+              </div>
+              <div className="flex h-5 items-center">
+                <Bar tone="bg-white/5" className={`h-3 ${i % 2 ? "w-36" : "w-28"}`} />
+              </div>
+            </div>
+            <Bar tone="bg-white/5" className="h-3 w-14" />
           </div>
         ))}
       </div>
-
-      {/* legend row */}
-      <div className="mt-3 flex items-center justify-end gap-2">
-        <Bone className="h-2.5 w-6" />
-        <Bone className="h-2.5 w-16 rounded-full" />
-        <Bone className="h-2.5 w-7" />
-      </div>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Default export — Next.js loading.tsx convention                    */
-/* ------------------------------------------------------------------ */
+function ProgressSkeleton() {
+  return (
+    <div className={`flex flex-col p-5 sm:p-6 ${panelClass}`}>
+      <HeadingSkeleton title="w-20" />
+      <div className="mt-5 flex max-h-64 flex-1 flex-col justify-between gap-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i}>
+            <div className="flex h-5 items-center justify-between">
+              <Bar tone="bg-white/5" className={`h-3 ${i % 2 ? "w-20" : "w-32"}`} />
+              <Bar className="h-3 w-5" />
+            </div>
+            <Bar tone="bg-white/6" className="mt-2 h-1.5 w-full" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function DashHomeLoading() {
   return (
     <div
+      className="@container animate-pulse px-4 pt-6 pb-24 sm:px-6 md:py-3 lg:px-8"
       aria-busy="true"
       aria-label="Loading dashboard"
-      className="px-4 pb-24 pt-6 sm:px-6 sm:pb-10 sm:pt-10 lg:px-8"
     >
-      <StatsSkeleton />
+      <div className="flex flex-col gap-4 md:min-h-[calc(100dvh-1.5rem)]">
+        <StatsSkeleton />
 
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <div className="lg:col-span-3">
-          <ChartSkeleton />
-        </div>
-        <div className="mb-5 lg:col-span-2 md:mb-0">
-          <CalendarSkeleton />
+        <div className="grid flex-1 grid-cols-1 gap-4 @2xl:grid-cols-2 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_20rem] @min-[69rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_22rem]">
+          <ChartSkeleton className="@2xl:col-span-2" />
+          <CalendarSkeleton className="@max-4xl:order-1" />
+          <ProgressSkeleton />
+          <ListSkeleton className="@4xl:min-h-72" />
+          <ListSkeleton className="@max-2xl:-order-1 @2xl:@max-4xl:order-1 @4xl:min-h-72" />
         </div>
       </div>
     </div>

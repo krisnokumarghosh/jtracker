@@ -108,6 +108,26 @@
   .tab-panel-in { animation: none; }
 }
 
+/* Applications list: "Load more"-e asha row gulo kichukkhon halka shada thake,
+   tarpor mishe jay. Tai kon row gulo notun ta bujha jay. */
+@keyframes row-just-added {
+  0%, 40% { background-color: rgb(255 255 255 / 0.09); }
+  100%    { background-color: rgb(255 255 255 / 0); }
+}
+
+.row-just-added { animation: row-just-added 2.6s ease-out; }
+
+/* Home-er list (Upcoming, Needs follow-up): panel-e joto gulo PURO row dhore toto guloi
+   dekhay, tai scrollbar ba kata row thake na. Ekta row 52px (HomePanels.tsx-er h-13).
+   Choto screen-e list ta size container na, tai ei niyom gulo lage na. */
+@container (height < 104px) { .fit-rows > li:nth-child(n + 2) { display: none; } }
+@container (height < 156px) { .fit-rows > li:nth-child(n + 3) { display: none; } }
+@container (height < 208px) { .fit-rows > li:nth-child(n + 4) { display: none; } }
+@container (height < 260px) { .fit-rows > li:nth-child(n + 5) { display: none; } }
+@container (height < 312px) { .fit-rows > li:nth-child(n + 6) { display: none; } }
+@container (height < 364px) { .fit-rows > li:nth-child(n + 7) { display: none; } }
+@container (height < 416px) { .fit-rows > li:nth-child(n + 8) { display: none; } }
+
 /* Scrollbar inside modal body */
 .app-modal-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
 .app-modal-scroll::-webkit-scrollbar       { width: 6px; }

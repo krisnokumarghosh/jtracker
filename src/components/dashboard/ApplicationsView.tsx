@@ -1,14 +1,25 @@
 // File: components/dashboard/ApplicationsView.tsx
 "use client";
 
-import { useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpRightFromSquare, Magnifier, } from "@gravity-ui/icons";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, ArrowUpRightFromSquare, Magnifier } from "@gravity-ui/icons";
 import { Applications } from "@/lib/dataInterfase/application";
 import { errorToast } from "@/lib/toasts";
 import { ListBox, Select } from "@heroui/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import DeleteAlert from "@/lib/utils/DeleteAlert";
+import { formatDate } from "@/lib/utils/formatters";
+import { inputClass, itemClass, popoverClass, triggerClass } from "@/lib/utils/ApplicationInputs";
+import {
+  JOB_NATURE_OPTIONS,
+  JOB_TYPE_OPTIONS,
+  STATUS_OPTIONS,
+} from "@/lib/constants/applicationOptions";
+import { ApplicationRowSkeleton } from "./ApplicationRowSkeleton";
+import { PageHeader } from "./PageHeader";
+import { Spinner } from "./Spinner";
+import { StatusBadge } from "./StatusBadge";
 
 const PAGE_SIZE = 15;
 type Filters = {
@@ -19,125 +30,31 @@ type Filters = {
   sort: string;
 };
 
-// Dropdown er option gulo ekhane hardcoded.
-// Database-e jemon lekha ache (boro/choto hater shoho) hubohu temon likhbe,
-// karon filter ta exact match kore.
-const STATUS_OPTIONS = [
-  "applied",
-  "re-applied",
-  "second-phase",
-  "third-phase",
-  "interview",
-  "interview completed",
-  "offered",
-  "working",
-  "rejected",
-  "ghosted",
-];
-
-
-const JOB_TYPE_OPTIONS = [
-  "remote",
-  "on-site",
-  "hybrid"
-];
-const JOB_NATURE_OPTIONS = [
-  "full-time",
-  "part-time",
-  "internship",
-  "intern & flexible",
-  "intern & Unpaid",
-  "intern & Full-time",
-  "unpaid",
-  "contractual",
-];
-
 /* ------------------------------------------------------------ */
-/* Shared control styles (select, sort button, search input)    */
+/* Styles                                                       */
 /* ------------------------------------------------------------ */
 
-// Shob control er common style
-const controlBase =
-  "h-10 w-full rounded-xl border border-white/10 bg-[#161616] px-3.5 text-xs font-medium text-zinc-200 outline-none transition-all duration-150 hover:border-white/20 hover:bg-white/5 focus-visible:border-white/30 focus-visible:ring-2 focus-visible:ring-white/10 disabled:cursor-not-allowed disabled:opacity-50";
+// Search, select ar popover er style NewApplicationModal er field theke ashe
+// (ApplicationInputs), tai duita jaygay ekoi rokom dekhay.
 
-// Select trigger
-const selectTrigger = `${controlBase} flex items-center justify-between gap-3 px-3 sm:px-3.5`;
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40";
 
-// Select er selected text (arrow er sathe jate na mishe, tai pr-1 + truncate)
-const selectValue =
-  "block min-w-0 flex-1 truncate pr-1 text-left text-[11px] font-medium capitalize leading-none sm:text-xs";
+// Sort ar Load more: modal-er gol button er moto halka fill, kono border nai
+const softButton = `rounded-full bg-white/6 font-medium text-zinc-200 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;
 
-// Select er arrow
-const selectIndicator = "ml-auto h-3.5 w-3.5 shrink-0 text-zinc-400";
+// Row-er dan pasher choto icon button
+const rowAction = `inline-flex h-9 w-9 min-w-0 shrink-0 cursor-pointer items-center justify-center rounded-full bg-transparent p-0 text-zinc-500 transition-colors ${focusRing}`;
 
-// Select popover (trigger er width er soman)
-const selectPopover =
-  "z-50 min-w-(--trigger-width) max-w-[90vw] rounded-xl border border-white/10 bg-[#1c1c1c] p-1 shadow-2xl shadow-black/50";
-
-// Dropdown item
-const selectItem =
-  "flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[12px] font-medium capitalize text-zinc-300 sm:text-md outline-none transition-colors duration-100 hover:bg-white/10 data-focused:bg-white/10 data-selected:text-white";
+// Row gulo scroll korleo column-er nam upore atke thake. Sticky cell-er border scroll-er
+// sathe chole jay, tai nicher line ta shadow diye.
+const headCell =
+  "sticky top-0 z-10 bg-[#1C1C1C] px-3 py-3 font-medium shadow-[inset_0_-1px_0_rgb(255_255_255/0.06)]";
+const bodyCell = "px-3 py-4 text-[13px] text-zinc-400";
 
 /* ------------------------------------------------------------ */
-/* Choto choto helper function                                  */
+/* Choto choto helper                                           */
 /* ------------------------------------------------------------ */
-
-// Status onujayi badge er color
-function getStatusColor(status: string) {
-  const s = status.toLowerCase();
-
-  // Applied: primary (shada) er halka version
-  if (s === "applied") return "bg-white/10 text-zinc-100 border-white/20";
-
-  // Second phase: halka nil (sky blue)
-  if (s === "second-phase") return "bg-[#8EC5F7]/10 text-[#8EC5F7] border-[#8EC5F7]/25";
-
-  // Third phase: teal
-  if (s === "third-phase") return "bg-[#6FD3C2]/10 text-[#6FD3C2] border-[#6FD3C2]/25";
-
-  // Interview: holud
-  if (s === "interview") return "bg-[#F7E78F]/10 text-[#F7E78F] border-[#F7E78F]/25";
-
-  // Interview Completed: lavender
-  if (s === "interview completed") return "bg-[#B9A0F3]/10 text-[#B9A0F3] border-[#B9A0F3]/25";
-
-  // Offered: shada, shobcheye ujjol
-  if (s === "offered") return "bg-white/20 text-white border-white/40";
-
-  // Working: shobuj (final goal, tai solid border)
-  if (s === "working") return "bg-[#86E3A0]/15 text-[#86E3A0] border-[#86E3A0]/40";
-
-  // Rejected: lal
-  if (s === "rejected") return "bg-rose-400/10 text-rose-300 border-rose-400/25";
-
-  // Re-applied: peach/orange (abar chesta korchi, applied er ekta warm variant)
-  if (s === "re-applied") return "bg-[#F7B98F]/10 text-[#F7B98F] border-[#F7B98F]/25";
-
-  // Ghosted: dashed border (fade out hoye gelo)
-  if (s === "ghosted") return "bg-transparent text-zinc-500 border-dashed border-white/20";
-
-  return "bg-white/5 text-zinc-400 border-white/10";
-}
-// Date ke sundor format e dekhano (Oct 12, 2026) — deterministic, timezone shift chara
-function formatDate(date: string) {
-  if (!date) return "—";
-  const match = date.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (match) {
-    const [, year, month, day] = match;
-    const months = [
-      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
-    const monthName = months[parseInt(month, 10) - 1] ?? month;
-    return `${monthName} ${parseInt(day, 10)}, ${year}`;
-  }
-  return new Date(date).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
 
 // Salary dekhano
 function formatSalary(app: Applications) {
@@ -145,10 +62,62 @@ function formatSalary(app: Applications) {
   const currency = app.currency ? ` ${app.currency}` : "";
 
   if (app.minSalary && app.maxSalary) {
-    return `${app.minSalary} - ${app.maxSalary}${currency}`;
+    return `${app.minSalary} – ${app.maxSalary}${currency}`;
   }
   if (app.minSalary) return `From ${app.minSalary}${currency}`;
   return `Up to ${app.maxSalary}${currency}`;
+}
+
+// Ekta filter dropdown. "all" thakle lekha ta halka, kichu select korle shada.
+function FilterSelect({
+  label,
+  allLabel,
+  options,
+  value,
+  onChange,
+  isDisabled,
+  className,
+}: {
+  label: string;
+  allLabel: string;
+  options: readonly string[];
+  value: string;
+  onChange: (value: string) => void;
+  isDisabled: boolean;
+  className: string;
+}) {
+  return (
+    <Select
+      aria-label={label}
+      className={`min-w-0 ${className}`}
+      value={value}
+      onChange={(val) => onChange(String(val ?? "all"))}
+      isDisabled={isDisabled}
+    >
+      <Select.Trigger className={`${triggerClass} cursor-pointer gap-2 @4xl:h-9`}>
+        <Select.Value
+          className={`block min-w-0 flex-1 truncate text-left text-[13px] capitalize ${
+            value === "all" ? "text-zinc-400" : "text-white"
+          }`}
+        />
+        <Select.Indicator className="shrink-0 text-zinc-500" />
+      </Select.Trigger>
+      <Select.Popover className={popoverClass}>
+        <ListBox>
+          <ListBox.Item key="all" id="all" textValue={allLabel} className={itemClass}>
+            {allLabel}
+            <ListBox.ItemIndicator className="text-zinc-400" />
+          </ListBox.Item>
+          {options.map((option) => (
+            <ListBox.Item key={option} id={option} textValue={option} className={itemClass}>
+              {option}
+              <ListBox.ItemIndicator className="text-zinc-400" />
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </Select.Popover>
+    </Select>
+  );
 }
 
 
@@ -183,6 +152,16 @@ export function ApplicationsView({
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
+  // Shesh "Load more"-e je row gulo eseche, egulo kichukkhon highlight hoy
+  const [newIds, setNewIds] = useState<string[]>([]);
+
+  // Table-er je ongsho ta scroll kore
+  const listRef = useRef<HTMLDivElement>(null);
+  // Load more-er somoy prothom faka (skeleton) row
+  const firstPendingRef = useRef<HTMLTableRowElement>(null);
+  // Shobcheye notun request-er number. Purono request-er uttor pore ashle bad dei.
+  const requestRef = useRef(0);
+
   // Row click korle details page-e jawar jonno
   const router = useRouter();
 
@@ -213,16 +192,23 @@ export function ApplicationsView({
   // Step 2: Page 1 er data ana (filter/search/sort change hole) //
   // ---------------------------------------------------------- //
   async function loadFirstPage(filters: Filters) {
+    const request = ++requestRef.current;
     setIsLoading(true);
+    setIsLoadingMore(false); // majhpothe Load more cholle seta batil
     try {
       const res = await fetch(buildUrl(1, filters));
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
       const data = await res.json();
+      if (request !== requestRef.current) return;
 
       setApplications(data.applications);
+      setNewIds([]);
       setTotal(data.total);
       setHasMore(data.hasMore);
       setPage(1);
-    } catch (error) {
+      listRef.current?.scrollTo({ top: 0 }); // notun result shuru theke dekhabe
+    } catch {
+      if (request !== requestRef.current) return;
       errorToast("Failed to load applications");
     }
     setIsLoading(false);
@@ -232,6 +218,7 @@ export function ApplicationsView({
   // Step 3: Load More (porer page ane ar niche jog kore)        //
   // ---------------------------------------------------------- //
   async function handleLoadMore() {
+    const request = ++requestRef.current;
     setIsLoadingMore(true);
     const nextPage = page + 1;
 
@@ -239,16 +226,43 @@ export function ApplicationsView({
       const res = await fetch(
         buildUrl(nextPage, { search, status, jobType, jobNature, sort }),
       );
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
       const data = await res.json();
+      if (request !== requestRef.current) return;
 
-      setApplications([...applications, ...data.applications]);
+      const more: Applications[] = data.applications;
+      setApplications((prev) => [...prev, ...more]);
+      setNewIds(more.map((app) => app._id));
+      setTotal(data.total);
       setHasMore(data.hasMore);
       setPage(nextPage);
-    } catch (error) {
+    } catch {
+      if (request !== requestRef.current) return;
       errorToast("Failed to load more applications");
     }
     setIsLoadingMore(false);
   }
+
+  // Load more chaplei notun row-er jaygay neme jay. Na hole notun row gulo niche lukiye
+  // thake, ar mone hoy kichui hoy ni. Shesh purono row ta upore dekha jay, jate bujha jay
+  // kothay chilam. Phone-e list ta nije scroll kore na, tai shekhane puro page scroll kori.
+  useEffect(() => {
+    const list = listRef.current;
+    const firstPending = firstPendingRef.current;
+    if (!isLoadingMore || !list || !firstPending) return;
+
+    const headHeight = list.querySelector("thead")?.offsetHeight ?? 0;
+    const lastRowHeight = firstPending.previousElementSibling?.getBoundingClientRect().height ?? 0;
+    const rowTop = firstPending.getBoundingClientRect().top - lastRowHeight - headHeight;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior = reduceMotion ? "auto" : "smooth";
+
+    if (list.scrollHeight > list.clientHeight) {
+      list.scrollBy({ top: rowTop - list.getBoundingClientRect().top, behavior });
+    } else {
+      window.scrollBy({ top: rowTop, behavior });
+    }
+  }, [isLoadingMore]);
 
   // ---------------------------------------------------------- //
   // Step 4: Filter / search / sort handler gulo                 //
@@ -285,286 +299,294 @@ export function ApplicationsView({
     setSearch("");
     setStatus("all");
     setJobType("all");
+    setJobNature("all");
     setSort("desc");
     loadFirstPage({ search: "", status: "all", jobType: "all", jobNature: "all", sort: "desc" });
   }
 
 
+  // Load more-er somoy koyta faka row dekhabo: joto gulo ashbe thik toto
+  const pendingCount = isLoadingMore
+    ? Math.min(PAGE_SIZE, Math.max(1, total - applications.length))
+    : 0;
 
   const isFiltered =
-    search !== "" || status !== "all" || jobType !== "all" || sort !== "desc";
+    search !== "" ||
+    status !== "all" ||
+    jobType !== "all" ||
+    jobNature !== "all" ||
+    sort !== "desc";
 
   /* ---------------------------------------------------------- */
   /* UI                                                          */
   /* ---------------------------------------------------------- */
+  // Layout er breakpoint gulo screen na, panel er nijer width dekhe (@container),
+  // karon md theke sidebar 256px jayga niye ney.
+  //
+  // Panel-er height fixed: sidebar-er soman (upore niche 0.75rem kore faka), bhitore shudhu
+  // row gulo scroll kore. Phone ar khub choto window-te jayga kom, tai shekhane puro page
+  // scroll kore. Height bodlale applications/loading.tsx-eo bodlate hobe.
   return (
-    <div className="space-y-6">
-      {/* ---------- Filter bar ---------- */}
-      <div className="rounded-2xl border border-white/10 bg-white/3 p-3.5 sm:p-4">
-        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
-          {/* Search input */}
-          <div className="relative min-w-0 flex-1">
-            <Magnifier className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-              placeholder="Search applied jobs.."
-              className={`${controlBase} pl-10 text-sm placeholder:text-zinc-500`}
-            />
-          </div>
+    <div className="@container flex flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#1C1C1C] text-white md:[@media(min-height:40rem)]:h-[calc(100dvh-1.5rem)]">
+      {/* ---------- Title bar: bame title ar koyta ache, dane search ---------- */}
+      <PageHeader
+        title={
+          <>
+            Applications{" "}
+            <span className="ml-1 font-normal text-zinc-500 tabular-nums">{total}</span>
+          </>
+        }
+      >
+        <p aria-live="polite" className="sr-only">
+          {isLoading || isLoadingMore
+            ? "Loading"
+            : `Showing ${applications.length} of ${total} application${total === 1 ? "" : "s"}`}
+        </p>
 
-          {/* Controls: mobile e 2x2 grid, sm+ e ek line */}
-          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
-            {/* Status */}
-            <Select
-              className="min-w-0 sm:w-52"
-              value={status}
-              onChange={(val) => handleStatusChange(String(val ?? "all"))}
-              isDisabled={isLoading}
-              placeholder="All Statuses"
-            >
-              <Select.Trigger className={selectTrigger}>
-                <Select.Value className={selectValue} />
-                <Select.Indicator className={selectIndicator} />
-              </Select.Trigger>
-              <Select.Popover className={selectPopover}>
-                <ListBox className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
-                  <ListBox.Item key="all" id="all" textValue="All Statuses" className={selectItem}>
-                    All Statuses
-                    <ListBox.ItemIndicator className="text-zinc-400" />
-                  </ListBox.Item>
-                  {STATUS_OPTIONS.map((s) => (
-                    <ListBox.Item key={s} id={s} textValue={s} className={selectItem}>
-                      {s}
-                      <ListBox.ItemIndicator className="text-zinc-400" />
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
+        {isFiltered && (
+          <button
+            type="button"
+            onClick={handleReset}
+            disabled={isLoading}
+            className={`-mr-3 h-9 rounded-full px-3 text-[13px] font-medium text-zinc-400 transition-colors hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 @2xl:mr-0 ${focusRing}`}
+          >
+            Reset filters
+          </button>
+        )}
 
-            {/* Job type */}
-            <Select
-              className="min-w-0 sm:w-40"
-              value={jobType}
-              onChange={(val) => handleJobTypeChange(String(val ?? "all"))}
-              isDisabled={isLoading}
-              placeholder="All Types"
-            >
-              <Select.Trigger className={selectTrigger}>
-                <Select.Value className={selectValue} />
-                <Select.Indicator className={selectIndicator} />
-              </Select.Trigger>
-              <Select.Popover className={selectPopover}>
-                <ListBox className="flex flex-col gap-0.5">
-                  <ListBox.Item key="all" id="all" textValue="All Types" className={selectItem}>
-                    All Types
-                    <ListBox.ItemIndicator className="text-zinc-400" />
-                  </ListBox.Item>
-                  {JOB_TYPE_OPTIONS.map((t) => (
-                    <ListBox.Item key={t} id={t} textValue={t} className={selectItem}>
-                      {t}
-                      <ListBox.ItemIndicator className="text-zinc-400" />
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
-            <Select
-              className="min-w-0 sm:w-40"
-              value={jobNature}
-              onChange={(val) => handleJobNatureChange(String(val ?? "all"))}
-              isDisabled={isLoading}
-              placeholder="All Natures"
-            >
-              <Select.Trigger className={selectTrigger}>
-                <Select.Value className={selectValue} />
-                <Select.Indicator className={selectIndicator} />
-              </Select.Trigger>
-              <Select.Popover className={selectPopover}>
-                <ListBox className="flex flex-col gap-0.5">
-                  <ListBox.Item key="all" id="all" textValue="All Natures" className={selectItem}>
-                    All Natures
-                    <ListBox.ItemIndicator className="text-zinc-400" />
-                  </ListBox.Item>
-                  {JOB_NATURE_OPTIONS.map((t) => (
-                    <ListBox.Item key={t} id={t} textValue={t} className={selectItem}>
-                      {t}
-                      <ListBox.ItemIndicator className="text-zinc-400" />
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
-
-            {/* Sort */}
-            <button
-              onClick={handleSortChange}
-              disabled={isLoading}
-              className={`${controlBase} flex items-center justify-center gap-2 sm:w-auto`}
-            >
-              {sort === "desc" ? (
-                <ArrowDown className="h-3.5 w-3.5 shrink-0" />
-              ) : (
-                <ArrowUp className="h-3.5 w-3.5 shrink-0" />
-              )}
-              <span className="truncate">{sort === "desc" ? "Newest" : "Oldest"}</span>
-            </button>
-
-            {/* Search (primary action) */}
-            <button
-              onClick={handleSearch}
-              disabled={isLoading}
-              className="flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 text-xs font-semibold text-black transition-all duration-150 hover:bg-zinc-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-            >
-              <Magnifier className="h-3.5 w-3.5 shrink-0" />
-              Search
-            </button>
-
-            {/* Reset */}
-            {isFiltered && (
-              <button
-                onClick={handleReset}
-                className="col-span-2 h-10 rounded-xl border border-dashed border-white/15 px-4 text-xs font-medium text-zinc-400 transition-colors hover:border-white/30 hover:text-white sm:col-span-1 sm:w-auto"
-              >
-                Reset
-              </button>
-            )}
-          </div>
+        <div className="relative w-full @2xl:w-72 @3xl:w-80">
+          <Magnifier className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+          <input
+            type="text"
+            aria-label="Search applications"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+            placeholder="Company or position"
+            className={`${inputClass} pr-24 pl-11`}
+          />
+          <button
+            type="button"
+            onClick={handleSearch}
+            disabled={isLoading}
+            className={`absolute top-1 right-1 h-9 rounded-full bg-white px-4 text-[13px] font-semibold text-[#141414] transition-colors hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-70 ${focusRing}`}
+          >
+            Search
+          </button>
         </div>
+      </PageHeader>
 
-        {/* Counter */}
-        <div className="mt-3 border-t border-white/5 pt-2.5 text-xs text-zinc-500">
-          {isLoading ? (
-            <span>Loading…</span>
+      {/* ---------- Filter strip ---------- */}
+      <div className="grid shrink-0 grid-cols-2 gap-2 border-y border-white/6 px-4 py-3 sm:px-6 @xl:grid-cols-4 @4xl:flex">
+        <FilterSelect
+          className="@4xl:w-46"
+          label="Status"
+          allLabel="All statuses"
+          options={STATUS_OPTIONS}
+          value={status}
+          onChange={handleStatusChange}
+          isDisabled={isLoading}
+        />
+        <FilterSelect
+          className="@4xl:w-36"
+          label="Job type"
+          allLabel="All types"
+          options={JOB_TYPE_OPTIONS}
+          value={jobType}
+          onChange={handleJobTypeChange}
+          isDisabled={isLoading}
+        />
+        <FilterSelect
+          className="@4xl:w-36"
+          label="Job nature"
+          allLabel="All natures"
+          options={JOB_NATURE_OPTIONS}
+          value={jobNature}
+          onChange={handleJobNatureChange}
+          isDisabled={isLoading}
+        />
+        <button
+          type="button"
+          onClick={handleSortChange}
+          disabled={isLoading}
+          title="Change sort order"
+          className={`flex h-11 items-center justify-center gap-2 px-4 text-[13px] @4xl:ml-auto @4xl:h-9 ${softButton}`}
+        >
+          {sort === "desc" ? (
+            <ArrowDown className="h-3.5 w-3.5 shrink-0" />
           ) : (
-            <span>
-              Found <strong className="text-zinc-300">{total}</strong> application
-              {total === 1 ? "" : "s"}
-              {applications.length < total && ` (showing ${applications.length})`}
-            </span>
+            <ArrowUp className="h-3.5 w-3.5 shrink-0" />
           )}
-        </div>
+          {sort === "desc" ? "Newest" : "Oldest"}
+        </button>
       </div>
 
-      {/* ---------- Table ---------- */}
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/3">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm text-zinc-300">
-            <thead>
-              <tr className="border-b border-white/10 bg-white/2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                <th className="px-5 py-3.5">Company & Role</th>
-                <th className="px-4 py-3.5">Status</th>
-                <th className="hidden px-4 py-3.5 sm:table-cell">Type & Nature</th>
-                <th className="hidden px-4 py-3.5 md:table-cell">Location</th>
-                <th className="hidden px-4 py-3.5 lg:table-cell">Salary</th>
-                <th className="px-4 py-3.5">Date Applied</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+      {/* ---------- List: shudhu ei ongsho ta scroll kore ---------- */}
+      <div
+        ref={listRef}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-color:rgb(255_255_255/0.15)_transparent] [scrollbar-width:thin]"
+      >
+        {applications.length === 0 ? (
+          <div className="m-auto px-6 py-16 text-center">
+            {isLoading ? (
+              <p className="text-[13px] text-zinc-500">Loading…</p>
+            ) : (
+              <>
+                <p className="text-base font-semibold tracking-tight">
+                  {isFiltered ? "No matches" : "No applications yet"}
+                </p>
+                <p className="mt-0.5 text-[13px] text-zinc-500">
+                  {isFiltered
+                    ? "Try a different search or reset the filters."
+                    : "Save your first one with New application."}
+                </p>
+              </>
+            )}
+          </div>
+        ) : (
+          <table className="w-full border-collapse text-left" aria-busy={isLoading || isLoadingMore}>
+            {/* Choto jaygay header lage na: status ar date company-r niche chole jay */}
+            <thead className="hidden text-[13px] text-zinc-500 @xl:table-header-group">
+              <tr>
+                <th className={`${headCell} pl-4 sm:pl-6`}>Company</th>
+                <th className={headCell}>Status</th>
+                <th className={`${headCell} hidden @2xl:table-cell`}>Type</th>
+                <th className={`${headCell} hidden @4xl:table-cell`}>Location</th>
+                <th className={`${headCell} hidden @5xl:table-cell`}>Salary</th>
+                <th className={headCell}>Applied</th>
+                <th className={`${headCell} pr-4 sm:pr-6`}>
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-white/5">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={7} className="px-5 py-12 text-center text-zinc-500">
-                    Loading…
-                  </td>
-                </tr>
-              ) : applications.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-5 py-12 text-center text-zinc-500">
-                    No applications found.
-                  </td>
-                </tr>
-              ) : (
-                applications.map((app) => (
-                  // Puro row click korle details page khole. Company nam-e
-                  // alada Link ache, jate keyboard use korar user-ra-o dhukte pare.
-                  <tr
-                    key={app._id}
-                    onClick={() => openDetails(app._id)}
-                    className="cursor-pointer hover:bg-white/2"
-                  >
-                    <td className="px-5 py-3.5">
-                      <Link
-                        href={`/dashboard/applications/${app._id}`}
-                        className="group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-                      >
-                        <div className="font-semibold text-white group-hover:underline decoration-white/30 underline-offset-2">
-                          {app.companyName}
-                        </div>
-                        <div className="text-xs text-zinc-400">{app.position}</div>
-                      </Link>
-                    </td>
-
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      <span
-                        className={`rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${getStatusColor(app.status)}`}
-                      >
-                        {app.status}
-                      </span>
-                    </td>
-
-                    <td className="hidden px-4 py-3.5 text-xs capitalize text-zinc-400 sm:table-cell">
-                      {[app.jobType, app.jobNature].filter(Boolean).join(" • ") || "—"}
-                    </td>
-
-                    <td className="hidden px-4 py-3.5 text-xs text-zinc-400 md:table-cell">
-                      {app.location || "—"}
-                    </td>
-
-                    <td className="hidden px-4 py-3.5 text-xs text-zinc-400 lg:table-cell">
-                      {formatSalary(app)}
-                    </td>
-
-                    <td className="px-4 py-3.5 whitespace-nowrap text-xs text-zinc-400">
-                      {formatDate(app.dateApplied)}
-                    </td>
-
-                    <td
-                      className="px-5 py-3.5 text-right whitespace-nowrap"
-                      onClick={(e) => e.stopPropagation()}
+            {/* Filter bodlale purono row gulo halka hoye thake, table khali hoye lafay na */}
+            <tbody
+              className={`divide-y divide-white/6 transition-opacity duration-200 ${
+                isLoading ? "pointer-events-none opacity-50" : ""
+              }`}
+            >
+              {applications.map((app) => (
+                // Puro row click korle details page khole. Company nam-e
+                // alada Link ache, jate keyboard use korar user-ra-o dhukte pare.
+                <tr
+                  key={app._id}
+                  onClick={() => openDetails(app._id)}
+                  className={`cursor-pointer transition-colors hover:bg-white/3 ${
+                    newIds.includes(app._id) ? "row-just-added" : ""
+                  }`}
+                >
+                  <td className="py-4 pr-3 pl-4 sm:pl-6">
+                    <Link
+                      href={`/dashboard/applications/${app._id}`}
+                      className={`block rounded-lg ${focusRing}`}
                     >
-                      <Link
-                        href={app.jobUrl}
-                        title="View Job URL"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center rounded-lg p-2 text-zinc-400 hover:bg-white/10 hover:text-white"
-                      >
-                        <ArrowUpRightFromSquare className="h-4 w-4" />
-                      </Link>
+                      <span className="block text-sm font-semibold wrap-anywhere text-white">
+                        {app.companyName}
+                      </span>
+                      {app.position && (
+                        <span className="mt-0.5 block text-[13px] text-zinc-500">{app.position}</span>
+                      )}
+                    </Link>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 @xl:hidden">
+                      <StatusBadge status={app.status} />
+                      <span className="text-xs text-zinc-500">{formatDate(app.dateApplied)}</span>
+                    </div>
+                  </td>
 
-                      <DeleteAlert app={app} setApplications={setApplications} setTotal={setTotal} />
-                    </td>
-                  </tr>
-                ))
-              )}
+                  <td className={`${bodyCell} hidden whitespace-nowrap @xl:table-cell`}>
+                    <StatusBadge status={app.status} />
+                  </td>
+
+                  {/* Company/position er motoi dui line: upore type, niche nature */}
+                  <td className={`${bodyCell} hidden whitespace-nowrap capitalize @2xl:table-cell`}>
+                    {app.jobType && <span className="block">{app.jobType}</span>}
+                    {app.jobNature && <span className="block text-zinc-500">{app.jobNature}</span>}
+                    {!app.jobType && !app.jobNature && "—"}
+                  </td>
+
+                  <td className={`${bodyCell} hidden @4xl:table-cell`}>{app.location || "—"}</td>
+
+                  <td className={`${bodyCell} hidden whitespace-nowrap @5xl:table-cell`}>
+                    {formatSalary(app)}
+                  </td>
+
+                  <td className={`${bodyCell} hidden whitespace-nowrap @xl:table-cell`}>
+                    {formatDate(app.dateApplied)}
+                  </td>
+
+                  <td
+                    className="w-px pt-2 pr-2 pl-1 text-right align-top whitespace-nowrap sm:pr-4 @xl:py-4 @xl:align-middle"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Link
+                      href={app.jobUrl}
+                      title="Open job post"
+                      aria-label={`Open job post for ${app.companyName}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`${rowAction} hover:bg-white/10 hover:text-white`}
+                    >
+                      <ArrowUpRightFromSquare className="h-4 w-4" />
+                    </Link>
+
+                    <DeleteAlert
+                      app={app}
+                      setApplications={setApplications}
+                      setTotal={setTotal}
+                      className={`${rowAction} hover:bg-rose-500/10 hover:text-rose-400`}
+                    />
+                  </td>
+                </tr>
+              ))}
+
+              {/* Load more cholche: notun row gulo ekhanei ashbe */}
+              {Array.from({ length: pendingCount }, (_, i) => (
+                <ApplicationRowSkeleton
+                  key={`pending-${i}`}
+                  index={i}
+                  ref={i === 0 ? firstPendingRef : undefined}
+                  keepColumns
+                  className="animate-pulse"
+                />
+              ))}
             </tbody>
           </table>
-        </div>
-
-        {/* Load More */}
-        {!isLoading && hasMore && (
-          <div className="border-t border-white/5 p-4 text-center">
-            <button
-              onClick={handleLoadMore}
-              disabled={isLoadingMore}
-              className="rounded-xl border border-white/10 bg-white/5 px-6 py-2.5 text-xs font-semibold text-zinc-200 hover:bg-white/10 disabled:opacity-60"
-            >
-              {isLoadingMore
-                ? "Loading…"
-                : `Load More (${total - applications.length} remaining)`}
-            </button>
-          </div>
         )}
       </div>
 
+      {/* ---------- Footer: koyta dekhacchi, ar baki thakle Load more ---------- */}
+      {/* Shob load hoye geleo thake, jate bujha jay ar baki nei */}
+      {(hasMore || (page > 1 && applications.length > 0)) && (
+        <div className="flex min-h-16 shrink-0 items-center justify-between gap-4 border-t border-white/10 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3 text-[13px] text-zinc-400 tabular-nums">
+            <span
+              aria-hidden="true"
+              className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-white/15 sm:block"
+            >
+              <span
+                className="block h-full rounded-full bg-white transition-[width] duration-500"
+                style={{ width: `${Math.min(100, (applications.length / Math.max(1, total)) * 100)}%` }}
+              />
+            </span>
+            {applications.length >= total
+              ? `All ${total} applications shown`
+              : `Showing ${applications.length} of ${total}`}
+          </div>
 
-
-
+          {hasMore && (
+            <button
+              type="button"
+              onClick={handleLoadMore}
+              disabled={isLoading || isLoadingMore}
+              className={`flex items-center gap-2 px-5 py-2.5 text-sm ${softButton}`}
+            >
+              {isLoadingMore && <Spinner />}
+              {isLoadingMore ? "Loading…" : "Load more"}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

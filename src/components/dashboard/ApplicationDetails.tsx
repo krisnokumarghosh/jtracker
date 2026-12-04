@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useEffect, useRef, useState } from "react";
+import { useId, useState } from "react";
 import type React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +20,9 @@ import {
 import { Applications } from "@/lib/dataInterfase/application";
 import { updateApplicationAction } from "@/lib/actions/applications";
 import DeleteAlert from "@/lib/utils/DeleteAlert";
+import { Spinner } from "./Spinner";
+import { StatusBadge } from "./StatusBadge";
+import { pageTitleClass } from "./PageHeader";
 import {
   CURRENCY_OPTIONS,
   JOB_NATURE_OPTIONS,
@@ -39,28 +42,14 @@ import {
 
 /* ---------------- Styles ---------------- */
 
-const cardClass = "rounded-2xl border border-white/10 bg-white/3";
+// NewApplicationModal-er moto same surface: ekta flat panel, ekta hairline border
+const panelClass = "rounded-[28px] border border-white/10 bg-[#1C1C1C]";
 
-/* ---------------- Status colors ---------------- */
+// Header-er gol button (modal-er close button-er moto)
+const roundButtonClass =
+  "flex h-10 w-10 min-w-0 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/6 p-0 text-zinc-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40";
 
-const STATUS_STYLES: Record<string, { dot: string; badge: string; glow: string }> = {
-  applied: { dot: "bg-zinc-300", badge: "bg-white/10 text-zinc-200 border-white/20", glow: "rgba(255, 255, 255, 0.06)" },
-  "re-applied": { dot: "bg-[#F7B98F]", badge: "bg-[#F7B98F]/10 text-[#F7B98F] border-[#F7B98F]/30", glow: "rgba(247, 185, 143, 0.10)" },
-  "second-phase": { dot: "bg-[#8EC5F7]", badge: "bg-[#8EC5F7]/10 text-[#8EC5F7] border-[#8EC5F7]/30", glow: "rgba(142, 197, 247, 0.10)" },
-  "third-phase": { dot: "bg-[#6FD3C2]", badge: "bg-[#6FD3C2]/10 text-[#6FD3C2] border-[#6FD3C2]/30", glow: "rgba(111, 211, 194, 0.10)" },
-  interview: { dot: "bg-[#F7E78F]", badge: "bg-[#F7E78F]/10 text-[#F7E78F] border-[#F7E78F]/30", glow: "rgba(247, 231, 143, 0.10)" },
-  "interview completed": { dot: "bg-[#B9A0F3]", badge: "bg-[#B9A0F3]/10 text-[#B9A0F3] border-[#B9A0F3]/30", glow: "rgba(185, 160, 243, 0.10)" },
-  offered: { dot: "bg-white", badge: "bg-white/20 text-white border-white/40", glow: "rgba(255, 255, 255, 0.12)" },
-  working: { dot: "bg-[#86E3A0]", badge: "bg-[#86E3A0]/10 text-[#86E3A0] border-[#86E3A0]/30", glow: "rgba(134, 227, 160, 0.10)" },
-  rejected: { dot: "bg-rose-400", badge: "bg-rose-400/10 text-rose-300 border-rose-400/25", glow: "rgba(251, 113, 133, 0.10)" },
-  ghosted: { dot: "bg-zinc-500", badge: "border-dashed border-zinc-600 text-zinc-500 bg-transparent", glow: "rgba(113, 113, 122, 0.08)" },
-};
-
-const DEFAULT_STATUS_STYLE = {
-  dot: "bg-zinc-500",
-  badge: "bg-white/5 text-zinc-400 border-white/10",
-  glow: "rgba(255, 255, 255, 0.06)",
-};
+/* ---------------- Status timeline ---------------- */
 
 const TIMELINE_STEPS = [
   "applied",
@@ -152,27 +141,89 @@ function serverValues(app: Applications): Values {
 
 function SummaryRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3 py-3 first:pt-0">
-      <span className="shrink-0 text-xs text-zinc-500">{label}</span>
-      <span className="text-right text-xs font-medium text-zinc-200">{children}</span>
+    <div className="flex items-start justify-between gap-4 py-3 text-[13px] last:pb-0">
+      <dt className="shrink-0 text-zinc-500">{label}</dt>
+      <dd className="min-w-0 text-right font-medium wrap-break-word text-zinc-200">{children}</dd>
     </div>
   );
 }
 
-function WarnIcon() {
+// Protita tab-er heading, ek line hint, tarpor field (modal-er Block-er moto)
+function Block({
+  title,
+  hint,
+  aside,
+  children,
+}: {
+  title: string;
+  hint: string;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <svg className="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-      <path d="M8 2l6.5 11H1.5L8 2z" />
-      <path d="M8 7v3M8 11.5v.5" />
-    </svg>
+    <section>
+      <div className="mb-5 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold tracking-tight text-white">{title}</h2>
+          <p className="mt-0.5 text-[13px] text-zinc-500">{hint}</p>
+        </div>
+        {aside}
+      </div>
+      {children}
+    </section>
   );
 }
 
-function Spinner() {
+// Application koto dur egoise. Rejected/ghosted timeline-e nei, tai tokhon
+// shob bar dim thake ar step-er bodole status-er nam dekhay.
+function StatusProgress({ status }: { status: string }) {
+  const current = TIMELINE_STEPS.indexOf(status === "re-applied" ? "applied" : status);
+
   return (
-    <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    <div className="@container mt-7 border-t border-white/6 pt-6">
+      <div className="mb-3 flex items-center justify-between gap-3 text-[13px]">
+        <span className="font-medium text-zinc-400">Progress</span>
+        <span className={`text-zinc-500 ${current >= 0 ? "" : "capitalize"}`}>
+          {current >= 0 ? `Step ${current + 1} of ${TIMELINE_STEPS.length}` : status}
+        </span>
+      </div>
+      {/* Step-er nam shudhu tokhon dekhai jokhon panel-e jayga ache (512px+) */}
+      <ol className="grid grid-cols-7 gap-1.5 @lg:gap-2">
+        {TIMELINE_STEPS.map((step, i) => (
+          <li key={step} aria-current={i === current ? "step" : undefined}>
+            <span
+              aria-hidden="true"
+              className={`block h-1.5 rounded-full transition-colors duration-300 ${
+                i <= current ? "bg-white" : "bg-white/15"
+              }`}
+            />
+            <span
+              className={`sr-only text-xs leading-tight capitalize @lg:not-sr-only @lg:mt-2 @lg:block ${
+                i === current ? "font-medium text-white" : "text-zinc-500"
+              }`}
+            >
+              {step.replace(/-/g, " ")}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function AlertIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      className="mt-0.5 h-4 w-4 shrink-0"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v4.5M12 16h.01" />
     </svg>
   );
 }
@@ -181,12 +232,12 @@ function Spinner() {
 
 type Tab = "details" | "status" | "salary" | "schedule" | "notes";
 
-const TABS: { id: Tab; label: string; short: string }[] = [
-  { id: "details", label: "Job Details", short: "Details" },
-  { id: "status", label: "Status", short: "Status" },
-  { id: "salary", label: "Compensation", short: "Salary" },
-  { id: "schedule", label: "Schedule", short: "Schedule" },
-  { id: "notes", label: "Notes", short: "Notes" },
+const TABS: { id: Tab; label: string }[] = [
+  { id: "details", label: "Details" },
+  { id: "status", label: "Status" },
+  { id: "salary", label: "Pay" },
+  { id: "schedule", label: "Schedule" },
+  { id: "notes", label: "Notes" },
 ];
 
 /* ---------------- Main component ---------------- */
@@ -195,29 +246,6 @@ export function ApplicationDetails({ app }: { app: Applications }) {
   const router = useRouter();
   const formId = useId();
   const [activeTab, setActiveTab] = useState<Tab>("details");
-
-  /* ---- Sliding tab thumb ---- */
-  // Sada pill ta button-er upor theke alada ekta element. Active tab bodlale
-  // sheta purano button theke notun button-e slide kore jay (jump kore na).
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
-
-  // Tab bodlale notun active button-er position measure kore thumb boshai.
-  // useLayoutEffect paint-er age chole, tai flash dekha jay na.
-  useLayoutEffect(() => {
-    const btn = tabRefs.current[activeTab];
-    if (btn) setThumb({ left: btn.offsetLeft, width: btn.offsetWidth });
-  }, [activeTab]);
-
-  // Screen resize hole (mobile <-> desktop label change) abar measure
-  useEffect(() => {
-    const onResize = () => {
-      const btn = tabRefs.current[activeTab];
-      if (btn) setThumb({ left: btn.offsetLeft, width: btn.offsetWidth });
-    };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, [activeTab]);
 
   /* ---- Form state (ager moto alada alada) ---- */
   const [companyName, setCompanyName] = useState(app.companyName ?? "");
@@ -336,309 +364,212 @@ export function ApplicationDetails({ app }: { app: Applications }) {
 
   /* ---- Screen-e dekhanor hishab ---- */
   const unpaid = isUnpaid(jobNature);
-  const statusStyle = STATUS_STYLES[(status ?? "").toLowerCase()] ?? DEFAULT_STATUS_STYLE;
   const salaryDisplay = formatSalary(minSalary, maxSalary, currency, sallaryType);
-
-  const statusLower = (status ?? "").toLowerCase();
-  const timelineIdx = TIMELINE_STEPS.indexOf(statusLower === "re-applied" ? "applied" : statusLower);
-
-  // Hero-te px-2.5, sidebar-e px-2 — ager moto. Tai padding ta parameter hishebe nei.
-  const renderStatusBadge = (paddingX: string) => (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border ${paddingX} py-0.5 text-xs font-medium capitalize ${statusStyle.badge}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
-      {status || "applied"}
-    </span>
-  );
+  const activeIndex = TABS.findIndex((tab) => tab.id === activeTab);
+  const followUp = additionalDate
+    ? `${formatDate(additionalDate.toString())}${additionalTime ? ` at ${additionalTime.toString().slice(0, 5)}` : ""}`
+    : null;
 
   return (
     <I18nProvider locale="en-US">
-      <div className="space-y-6">
-        {/* ---------- Navigation bar ---------- */}
-        <div className="flex items-center justify-between">
-          <Link
-            href="/dashboard/applications"
-            className="group inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 transition-colors hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
-            Back to applications
-          </Link>
+      <div className="space-y-5">
+        <Link
+          href="/dashboard/applications"
+          className="group inline-flex items-center gap-1.5 rounded-full text-[13px] font-medium text-zinc-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
+          Back to applications
+        </Link>
 
-          <div className="flex items-center gap-2">
-            {jobUrl.trim() && (
-              <a
-                href={jobUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <ArrowUpRightFromSquare className="h-3 w-3" />
-                <span>Job post</span>
-              </a>
-            )}
-            <DeleteAlert
-              app={app}
-              showText
-              onSuccess={() => {
-                router.push("/dashboard/applications");
-                router.refresh();
-              }}
-            />
-          </div>
-        </div>
-
-        {/* ---------- Hero card ---------- */}
-        <div className={`${cardClass} relative overflow-hidden p-5 sm:p-6`}>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-20 -right-10 h-48 w-48 rounded-full blur-3xl"
-            style={{ background: statusStyle.glow }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-linear-to-br from-white/5 via-transparent to-transparent"
-          />
-
-          <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-4">
-              <span
-                aria-hidden="true"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-linear-to-br from-white/15 via-white/10 to-white/5 text-lg font-bold text-white shadow-inner sm:h-14 sm:w-14 sm:text-xl"
-              >
-                {(companyName.trim()[0] ?? "?").toUpperCase()}
-              </span>
-
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+          {/* ---------- Main panel: header, tabs, form, footer ---------- */}
+          <div className={`min-w-0 text-white lg:col-span-2 ${panelClass}`}>
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-5 sm:px-8 sm:pt-8">
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <h1 className={`min-w-0 wrap-break-word ${pageTitleClass}`}>
                     {companyName.trim() || "Untitled company"}
                   </h1>
-                  {renderStatusBadge("px-2.5")}
+                  <StatusBadge status={status} withDot />
                 </div>
-                <p className="mt-1 text-sm text-zinc-400">
-                  {position.trim() || <span className="italic text-zinc-600">No position added</span>}
+                <p className={`mt-1 text-sm ${position.trim() ? "text-zinc-400" : "text-zinc-500"}`}>
+                  {position.trim() || "No position added"}
                 </p>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                {jobUrl.trim() && (
+                  <a
+                    href={jobUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open job post"
+                    title="Open job post"
+                    className={`${roundButtonClass} hover:bg-white/10 hover:text-white`}
+                  >
+                    <ArrowUpRightFromSquare className="h-4 w-4" />
+                  </a>
+                )}
+                <DeleteAlert
+                  app={app}
+                  className={`${roundButtonClass} hover:bg-rose-500/10 hover:text-rose-400`}
+                  onSuccess={() => {
+                    router.push("/dashboard/applications");
+                    router.refresh();
+                  }}
+                />
               </div>
             </div>
 
-            {jobUrl.trim() && (
-              <a
-                href={jobUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hidden shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/10 hover:text-white sm:inline-flex"
+            {/* Tabs: shob column soman, tai thumb shudhu translate korlei hoy */}
+            <div className="px-5 sm:px-8">
+              <div
+                role="tablist"
+                aria-label="Application sections"
+                className="relative grid grid-cols-5 rounded-full bg-white/6 p-1"
               >
-                <span>Open Job Posting</span>
-                <ArrowUpRightFromSquare className="h-3.5 w-3.5" />
-              </a>
-            )}
-          </div>
-        </div>
-
-        {/* ---------- Main grid ---------- */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* ---- Left: form card ---- */}
-          <div className={`lg:col-span-2 ${cardClass} p-4 sm:p-6`}>
-            <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-center">
-              <div>
-                <h2 className="text-base font-semibold text-white">Application Information</h2>
-                <p className="mt-0.5 text-xs text-zinc-400">
-                  Update role specifications, timeline, and interview schedules.
-                </p>
-              </div>
-
-              <div className="relative grid w-full grid-cols-5 rounded-xl border border-white/10 bg-white/5 p-1 sm:inline-flex sm:w-auto">
-                {/* Sliding sada thumb. Prothom render-e thumb null (opacity-0),
-                    measure hoye gele dekha jay. */}
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-y-1 rounded-lg bg-white shadow-sm transition-[left,width] duration-300 ease-out ${
-                    thumb ? "opacity-100" : "opacity-0"
-                  }`}
-                  style={thumb ? { left: thumb.left, width: thumb.width } : undefined}
+                  className="absolute top-1 bottom-1 left-1 w-[calc(20%-0.1rem)] rounded-full bg-white shadow-sm transition-transform duration-300 ease-out-fluid"
+                  style={{ transform: `translateX(${activeIndex * 100}%)` }}
                 />
                 {TABS.map((tab) => (
                   <button
                     key={tab.id}
-                    ref={(el) => {
-                      tabRefs.current[tab.id] = el;
-                    }}
                     type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`relative z-10 flex items-center justify-center rounded-lg px-1 py-1.5 text-[11px] sm:px-3 sm:text-xs font-medium transition-colors whitespace-nowrap ${
-                      activeTab === tab.id
-                        ? "text-[#141414] font-semibold"
-                        : "text-zinc-400 hover:text-white"
+                    className={`relative z-10 rounded-full py-1.5 text-[11px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 min-[400px]:text-xs sm:text-[13px] ${
+                      activeTab === tab.id ? "text-[#141414]" : "text-zinc-400 hover:text-white"
                     }`}
                   >
-                    <span className="sm:hidden">{tab.short}</span>
-                    <span className="hidden sm:inline">{tab.label}</span>
+                    {tab.label}
                   </button>
                 ))}
               </div>
+
+              {errorMessage && (
+                <p
+                  role="alert"
+                  className="mt-5 flex items-start gap-2.5 rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+                >
+                  <AlertIcon />
+                  <span>{errorMessage}</span>
+                </p>
+              )}
             </div>
 
-            {errorMessage && (
-              <div className="mt-4 flex items-start gap-3 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3">
-                <span className="mt-0.5 h-4 w-4 shrink-0 text-red-400">
-                  <WarnIcon />
-                </span>
-                <p className="text-sm text-red-400">{errorMessage}</p>
-              </div>
-            )}
-
-            <form id={formId} onSubmit={handleSave} className="mt-6">
-              <div key={activeTab} className="tab-panel-in">
-                {/* TAB: Details */}
+            <form id={formId} onSubmit={handleSave}>
+              {/* min-h: tab bodlale footer jate upor-niche na lafay */}
+              <div key={activeTab} className="tab-panel-in px-5 py-7 sm:min-h-118 sm:px-8">
                 {activeTab === "details" && (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <TextInput label={"Company *"} value={companyName} onChange={setCompanyName} placeholder={"Google"} />
-                    <TextInput label="Position" value={position} onChange={setPosition} placeholder="Frontend Developer" />
-                    <div className="sm:col-span-2">
-                      <TextInput label="Job URL *" type="url" value={jobUrl} onChange={setJobUrl} placeholder="https://company.com/careers/123" />
+                  <Block title="Job details" hint="The company, the role and where you found it.">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <TextInput label="Company" isRequired value={companyName} onChange={setCompanyName} placeholder="Google" />
+                      <TextInput label="Position" value={position} onChange={setPosition} placeholder="Frontend Developer" />
+                      <div className="sm:col-span-2">
+                        <TextInput label="Job URL" isRequired type="url" value={jobUrl} onChange={setJobUrl} placeholder="https://company.com/careers/123" />
+                      </div>
+                      <TextInput label="Applied via" value={engagementWay} onChange={setEngagementWay} placeholder="LinkedIn, Wellfound, referral..." />
+                      <TextInput label="Location" value={location} onChange={setLocation} placeholder="Dhaka, Bangladesh" />
+                      <DropdownField label="Job nature" placeholder="Select nature" options={JOB_NATURE_OPTIONS} value={jobNature} onChange={setJobNature} />
+                      <DropdownField label="Job type" placeholder="Select type" options={JOB_TYPE_OPTIONS} value={jobType} onChange={setJobType} />
                     </div>
-                    <TextInput label="Applied via" value={engagementWay} onChange={setEngagementWay} placeholder="LinkedIn, Referral, Wellfound..." />
-                    <TextInput label="Location" value={location} onChange={setLocation} placeholder="Dhaka, Bangladesh" />
-                    <DropdownField label="Job type" placeholder="Select type" options={JOB_TYPE_OPTIONS} value={jobType} onChange={setJobType} />
-                    <DropdownField label="Job nature" placeholder="Select nature" options={JOB_NATURE_OPTIONS} value={jobNature} onChange={setJobNature} />
-                  </div>
+                  </Block>
                 )}
 
-                {/* TAB: Status */}
                 {activeTab === "status" && (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-center">
-                    <DropdownField label="Application status" placeholder="Select status" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
-                    <DateInput label="Date applied *" value={dateApplied} onChange={setDateApplied} />
-
-                    <div className="mt-4 rounded-xl border border-white/5 bg-white/2 p-4 sm:col-span-2">
-                      <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">Timeline Progress</p>
-
-                      {/* Mobile: vertical list */}
-                      <div className="flex flex-col gap-2.5 sm:hidden">
-                        {TIMELINE_STEPS.map((step, i) => (
-                          <div key={step} className="flex items-center gap-2.5">
-                            <span
-                              className={`h-2 w-2 shrink-0 rounded-full ${
-                                i < timelineIdx ? "bg-white" : i === timelineIdx ? "bg-white ring-4 ring-white/20" : "bg-white/15"
-                              }`}
-                            />
-                            <span className={`text-xs capitalize ${i <= timelineIdx ? "font-medium text-zinc-200" : "text-zinc-500"}`}>
-                              {step.replace(/-/g, " ")}
-                            </span>
-                            {i === timelineIdx && (
-                              <span className="ml-auto text-[10px] uppercase tracking-wider text-zinc-500">current</span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Desktop: horizontal timeline */}
-                      <div className="hidden items-center gap-1 sm:flex">
-                        {TIMELINE_STEPS.map((step, i) => (
-                          <div key={step} className="flex flex-1 flex-col items-center gap-1.5">
-                            <div className="flex w-full flex-1 items-center">
-                              <div
-                                className={`mx-auto h-2.5 w-2.5 shrink-0 rounded-full transition-all ${
-                                  i < timelineIdx ? "bg-white" : i === timelineIdx ? "scale-125 bg-white ring-4 ring-white/20" : "bg-white/15"
-                                }`}
-                              />
-                              {i < TIMELINE_STEPS.length - 1 && (
-                                <div className={`h-0.5 flex-1 ${i < timelineIdx ? "bg-white/40" : "bg-white/10"}`} />
-                              )}
-                            </div>
-                            <span className={`text-center text-[10px] capitalize leading-tight ${i <= timelineIdx ? "font-medium text-zinc-200" : "text-zinc-600"}`}>
-                              {step.replace(/-/g, " ")}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                  <Block title="Status & progress" hint="Where this application stands right now.">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <DropdownField label="Status" placeholder="Select status" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+                      <DateInput label="Date applied" isRequired value={dateApplied} onChange={setDateApplied} />
                     </div>
-                  </div>
+                    <StatusProgress status={(status ?? "").toLowerCase()} />
+                  </Block>
                 )}
 
-                {/* TAB: Salary */}
                 {activeTab === "salary" && (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {unpaid && (
-                      <div className="flex items-center gap-2 rounded-xl border border-amber-400/20 bg-amber-500/10 px-4 py-3 sm:col-span-2">
-                        <span className="text-amber-400">
-                          <WarnIcon />
+                  <Block
+                    title="Compensation"
+                    hint={unpaid ? "Pay fields are off for unpaid roles." : "Leave blank if the posting doesn't say."}
+                    aside={
+                      unpaid ? (
+                        <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-zinc-200">
+                          Unpaid role
                         </span>
-                        <p className="text-sm text-amber-300">Salary fields are disabled — this is an unpaid position.</p>
-                      </div>
-                    )}
-                    <TextInput label="Min salary" type="number" value={minSalary} isDisabled={unpaid} onChange={setMinSalary} placeholder="40000" />
-                    <TextInput label="Max salary" type="number" value={maxSalary} isDisabled={unpaid} onChange={setMaxSalary} placeholder="60000" />
-                    <DropdownField label="Currency" placeholder="Select currency" isDisabled={unpaid} options={CURRENCY_OPTIONS} value={currency} onChange={setCurrency} />
-                    <DropdownField label="Pay period" placeholder="Select period" isDisabled={unpaid} options={SALLARY_TYPE_OPTIONS} value={sallaryType} onChange={setSallaryType} />
-                  </div>
+                      ) : null
+                    }
+                  >
+                    <div
+                      className={`grid grid-cols-2 gap-3 transition-opacity duration-200 sm:gap-4 ${
+                        unpaid ? "opacity-50" : "opacity-100"
+                      }`}
+                    >
+                      <TextInput label="Min salary" type="number" value={minSalary} isDisabled={unpaid} onChange={setMinSalary} placeholder="40000" />
+                      <TextInput label="Max salary" type="number" value={maxSalary} isDisabled={unpaid} onChange={setMaxSalary} placeholder="60000" />
+                      <DropdownField label="Currency" placeholder="Currency" isDisabled={unpaid} options={CURRENCY_OPTIONS} value={currency} onChange={setCurrency} />
+                      <DropdownField label="Salary type" placeholder="Type" isDisabled={unpaid} options={SALLARY_TYPE_OPTIONS} value={sallaryType} onChange={setSallaryType} />
+                    </div>
+                  </Block>
                 )}
 
-                {/* TAB: Schedule */}
                 {activeTab === "schedule" && (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-center">
-                    <DateInput
-                      label="Follow-up / Interview date"
-                      value={additionalDate}
-                      onChange={setAdditionalDate}
-                      minValue={dateApplied ?? undefined}
-                    />
-                    <TimeInput
-                      label="Follow-up / Interview time"
-                      value={additionalTime}
-                      onChange={setAdditionalTime}
-                    />
-
-                    {additionalDate && (
-                      <div className="rounded-xl border border-white/10 bg-white/5 p-4 sm:col-span-2">
-                        <p className="text-xs text-zinc-400">Scheduled Event</p>
-                        <p className="mt-1 text-sm font-medium text-white">
-                          {formatDate(additionalDate.toString())}
-                          {additionalTime && ` at ${additionalTime.toString().slice(0, 5)}`}
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                  <Block
+                    title="Schedule"
+                    hint={followUp ? `Scheduled for ${followUp}.` : "Add a follow-up or interview date when you have one."}
+                  >
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <DateInput
+                        label="Follow-up/Interview date"
+                        value={additionalDate}
+                        onChange={setAdditionalDate}
+                        minValue={dateApplied ?? undefined}
+                      />
+                      <TimeInput label="Follow-up/Interview time" value={additionalTime} onChange={setAdditionalTime} />
+                    </div>
+                  </Block>
                 )}
 
-                {/* TAB: Notes */}
                 {activeTab === "notes" && (
-                  <TextAreaInput
-                    label="Extra info / Notes"
-                    value={additionalNote}
-                    onChange={setAdditionalNote}
-                    placeholder="Referral contact, recruiter details, interview prep notes, next steps..."
-                    rows={6}
-                  />
+                  <Block title="Notes" hint="Recruiter contacts, prep notes, next steps.">
+                    <TextAreaInput
+                      label="Extra info / notes"
+                      value={additionalNote}
+                      onChange={setAdditionalNote}
+                      placeholder="Referral, recruiter contact, interview prep..."
+                      rows={12}
+                    />
+                  </Block>
                 )}
               </div>
 
               {/* Footer */}
-              <div className="mt-8 flex items-center justify-between border-t border-white/10 pt-5">
-                {dirty && !saving ? (
-                  <span className="inline-flex items-center gap-2 text-xs text-[#F7E78F]">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-[#F7E78F]" />
-                    Unsaved changes
-                  </span>
-                ) : (
-                  <span className="text-xs text-zinc-500">All changes saved</span>
-                )}
+              <div className="flex items-center justify-between gap-4 border-t border-white/10 px-5 py-4 sm:px-8">
+                <span className="hidden items-center gap-2 text-xs text-zinc-500 sm:flex" aria-live="polite">
+                  {dirty && !saving && (
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#F7E78F]" />
+                  )}
+                  {dirty && !saving ? "Unsaved changes" : "All changes saved"}
+                </span>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-1 items-center justify-end gap-2.5 sm:flex-initial">
                   <Button
                     type="button"
                     onClick={handleDiscard}
                     isDisabled={!dirty || saving}
-                    className="rounded-xl border border-white/10 bg-transparent px-3 py-1.5 text-xs font-medium text-zinc-400 transition-colors hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:py-2 sm:text-sm"
+                    className="h-auto rounded-full bg-transparent px-4 py-2.5 text-sm font-medium text-zinc-400 transition-colors hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Discard
                   </Button>
-                  {/* Save button ekhon shudhu saving-er somoy disabled — kichu na bodlale click korle
+                  {/* Save button shudhu saving-er somoy disabled — kichu na bodlale click korle
                       "Nothing to change" toast dekhabe */}
                   <Button
                     type="submit"
                     form={formId}
                     isDisabled={saving}
-                    className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-1.5 text-xs font-semibold text-[#141414] transition-colors hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+                    className="flex h-auto flex-1 items-center justify-center gap-2 rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-[#141414] transition-[background-color,transform] hover:bg-zinc-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 sm:flex-initial"
                   >
                     {saving && <Spinner />}
                     {saving ? "Saving..." : "Save changes"}
@@ -648,31 +579,20 @@ export function ApplicationDetails({ app }: { app: Applications }) {
             </form>
           </div>
 
-          {/* ---- Right: overview sidebar ---- */}
-          <div className="space-y-5">
-            <div className={`${cardClass} p-5`}>
-              <h2 className="text-base font-semibold text-white">Application Overview</h2>
-              <p className="mt-0.5 text-xs text-zinc-400">At-a-glance status and properties</p>
-
-              <div className="mt-5 divide-y divide-white/5">
-                <SummaryRow label="Company">{companyName.trim() || "—"}</SummaryRow>
-                <SummaryRow label="Position">{position.trim() || "—"}</SummaryRow>
-                <SummaryRow label="Status">{renderStatusBadge("px-2")}</SummaryRow>
-                <SummaryRow label="Applied">{formatDate(dateApplied?.toString())}</SummaryRow>
-                <SummaryRow label="Location">{location.trim() || "—"}</SummaryRow>
-                <SummaryRow label="Via">{engagementWay.trim() || "—"}</SummaryRow>
-                <SummaryRow label="Job Type">{jobType ? <span className="capitalize">{jobType}</span> : "—"}</SummaryRow>
-                <SummaryRow label="Job Nature">{jobNature ? <span className="capitalize">{jobNature}</span> : "—"}</SummaryRow>
-                <SummaryRow label="Compensation">{unpaid ? "Unpaid" : salaryDisplay || "—"}</SummaryRow>
-                {additionalDate && (
-                  <SummaryRow label="Follow-up">
-                    {formatDate(additionalDate.toString())}
-                    {additionalTime && ` (${additionalTime.toString().slice(0, 5)})`}
-                  </SummaryRow>
-                )}
-              </div>
-            </div>
-          </div>
+          {/* ---------- Overview ---------- */}
+          {/* Company, position ar status header-ei ache, tai ekhane abar dekhai na */}
+          <aside className={`min-w-0 p-5 sm:p-6 ${panelClass}`}>
+            <h2 className="text-base font-semibold tracking-tight text-white">Overview</h2>
+            <dl className="mt-2 divide-y divide-white/6">
+              <SummaryRow label="Applied">{formatDate(dateApplied?.toString())}</SummaryRow>
+              <SummaryRow label="Follow-up">{followUp ?? "—"}</SummaryRow>
+              <SummaryRow label="Location">{location.trim() || "—"}</SummaryRow>
+              <SummaryRow label="Applied via">{engagementWay.trim() || "—"}</SummaryRow>
+              <SummaryRow label="Job nature">{jobNature ? <span className="capitalize">{jobNature}</span> : "—"}</SummaryRow>
+              <SummaryRow label="Job type">{jobType ? <span className="capitalize">{jobType}</span> : "—"}</SummaryRow>
+              <SummaryRow label="Compensation">{unpaid ? "Unpaid" : salaryDisplay || "—"}</SummaryRow>
+            </dl>
+          </aside>
         </div>
       </div>
     </I18nProvider>

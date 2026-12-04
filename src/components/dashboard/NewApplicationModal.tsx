@@ -14,6 +14,7 @@ import { authClient } from "@/lib/auth-client";
 import { AddApplicationPayload } from "@/lib/dataInterfase/application";
 import { createApplication } from "@/lib/actions/applications";
 import { createPortal } from "react-dom";
+import { Spinner } from "./Spinner";
 import { successToast } from "@/lib/toasts";
 import {
   STATUS_OPTIONS,
@@ -36,11 +37,22 @@ const SECTION_TABS = ["Core", "Role", "Pay", "Notes"] as const;
 const TAB_OFFSET = 64; // px — height of the sticky tab bar
 const CLOSE_DURATION = 220; // ms — must match the longest is-close animation
 
+// sidebar: desktop sidebar-er puro width button
+// tab: mobile bottom bar-er majher gol + button
+const TRIGGER_CLASS = {
+  sidebar: "h-11 w-full gap-2 px-4 focus-visible:ring-offset-[#1C1C1C]",
+  tab: "h-11 w-11 min-w-0 p-0 focus-visible:ring-offset-[#141414]",
+} as const;
+
 /* ------------------------------------------------------------------ */
 /* Main component                                                      */
 /* ------------------------------------------------------------------ */
 
-export function NewApplicationModal() {
+export function NewApplicationModal({
+  variant,
+}: {
+  variant: keyof typeof TRIGGER_CLASS;
+}) {
   const router = useRouter();
   const formId = useId();
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -274,10 +286,11 @@ export function NewApplicationModal() {
       <Button
         type="button"
         onClick={openModal}
-        className="group mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-[#141414] transition-[background-color,transform] hover:bg-zinc-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414] md:mt-6"
+        aria-label="New application"
+        className={`group flex shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-[#141414] transition-[background-color,transform] hover:bg-zinc-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 ${TRIGGER_CLASS[variant]}`}
       >
         <PlusIcon className="transition-transform duration-200 group-hover:rotate-90" />
-        <span>New application</span>
+        {variant === "sidebar" && "New application"}
       </Button>
 
       {isMounted &&
@@ -721,32 +734,6 @@ function AlertIcon() {
     >
       <circle cx="12" cy="12" r="9" />
       <path d="M12 8v4.5M12 16h.01" />
-    </svg>
-  );
-}
-
-function Spinner() {
-  return (
-    <svg
-      className="h-4 w-4 animate-spin"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle
-        cx="12"
-        cy="12"
-        r="9"
-        stroke="currentColor"
-        strokeOpacity="0.25"
-        strokeWidth="3"
-      />
-      <path
-        d="M21 12a9 9 0 0 0-9-9"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
     </svg>
   );
 }
