@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import { ApplicationStats } from "@/lib/utils/ApplicationStats";
 import { PageHeader } from "./PageHeader";
 
 // Panch ta alada card na, ekta panel-e hairline diye bhag kora. Page-er title-o ei panel-er upore.
 // Total choto jaygay puro ekta row ney, tai baki char ta shoman bhabe boshe.
-export function DashboardStats({ title, stats }: { title: string; stats: ApplicationStats }) {
+export function DashboardStats({ title, stats }: { title: ReactNode; stats: ApplicationStats }) {
   const items = [
     { label: "Total applications", value: stats.total },
     { label: "Interviews", value: stats.interviewCount },

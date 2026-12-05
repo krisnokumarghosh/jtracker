@@ -108,7 +108,21 @@
   .tab-panel-in { animation: none; }
 }
 
-/* Website footer: scroll kore nicher dike gele lekha gulo halka uthe ashe (Reveal.tsx).
+/* Website home-er hero: page khulle boro lekha, nicher lekha ar button ek ek kore halka
+   uthe ashe (Hero.tsx-e animation-delay). Shudhu CSS, tai JavaScript load-er opekkha
+   nei, prothom paint-ei shuru. Kom-motion chaile shoja dekhay. */
+@keyframes hero-rise {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+.hero-rise { animation: hero-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise { animation: none; }
+}
+
+/* Website home ar footer: scroll kore nicher dike gele lekha gulo halka uthe ashe (Reveal.tsx).
    Shudhu transform ar opacity bodlay, tai browser eta main thread chharai chalate pare. */
 .reveal {
   opacity: 0;
@@ -128,7 +142,22 @@
   transform-origin: left;
   transition-duration: 0.9s;
 }
-.reveal[data-shown] {
+/* Claude demo: panel ta sthir thake, vitorer ongsho gulo --step onujayi ek ek kore ashe */
+.reveal[data-variant="steps"] {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
+}
+.reveal-step {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--step, 0) * 0.45s);
+}
+.reveal[data-shown],
+.reveal[data-shown] .reveal-step {
   opacity: 1;
   transform: none;
   will-change: auto;
@@ -137,7 +166,8 @@
 /* JavaScript bondho ba kom-motion chaile shob shoja dekhabe */
 @media (scripting: none), (prefers-reduced-motion: reduce) {
   .reveal,
-  .reveal[data-variant] {
+  .reveal[data-variant],
+  .reveal .reveal-step {
     opacity: 1;
     transform: none;
     transition: none;

@@ -16,7 +16,8 @@ function watchWidth(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
-export default function HeroRobot() {
+// className: bairer jayga (age lekhar pashe ml-2 chilo, ekhon hero-te majhe boshe)
+export default function HeroRobot({ className = "ml-2" }: { className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [onScreen, setOnScreen] = useState(true);
   const isWide = useSyncExternalStore(
@@ -43,7 +44,7 @@ export default function HeroRobot() {
     <span
       ref={ref}
       style={{ width: SIZE, height: SIZE }}
-      className="ml-2 hidden items-center align-middle md:inline-flex"
+      className={`${className} hidden items-center align-middle md:inline-flex`}
     >
       {isWide && <RoboHead size={SIZE} paused={!onScreen} />}
     </span>

@@ -4,10 +4,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 type RevealProps = {
   children?: ReactNode;
-  /** rise: lekha, rise-far: boro watermark, draw: divider line */
-  variant?: "rise" | "rise-far" | "draw";
+  /** rise: lekha, rise-far: boro watermark, draw: divider line,
+      steps: nije sthir, vitorer .reveal-step gulo ek ek kore ashe */
+  variant?: "rise" | "rise-far" | "draw" | "steps";
   /** ms */
   delay?: number;
+  /** Koto px screen-e dhukle shuru hobe. Footer-er nicher padding 80px, tai 40px-e
+      page-er shesh element-o shobshomoy dhore. */
+  offset?: number;
   className?: string;
 };
 
@@ -17,6 +21,7 @@ export default function Reveal({
   children,
   variant = "rise",
   delay = 0,
+  offset = 40,
   className = "",
 }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -26,19 +31,18 @@ export default function Reveal({
     const el = ref.current;
     if (!el) return;
 
-    // 40px dhuklei shuru. Footer-er nicher padding 80px, tai shesh element-o shobshomoy dhore.
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
         setShown(true);
         observer.disconnect();
       },
-      { rootMargin: "0px 0px -40px 0px" },
+      { rootMargin: `0px 0px -${offset}px 0px` },
     );
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [offset]);
 
   return (
     <div

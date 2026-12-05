@@ -7,6 +7,7 @@ import {
   calculateApplicationStats,
 } from "@/lib/utils/ApplicationStats";
 import { DashboardStats } from "@/components/dashboard/DashboardStats";
+import { Greeting } from "@/components/dashboard/Greeting";
 import { WeeklyApplicationsChart } from "@/components/dashboard/WeeklyApplicationChart";
 import { ApplicationCalendar } from "@/components/dashboard/ApplicationCalender";
 import { FollowUpPanel, ProgressPanel, UpcomingPanel } from "@/components/dashboard/HomePanels";
@@ -39,10 +40,8 @@ const DashHomePage = async () => {
   return (
     <div className="@container px-4 pt-6 pb-24 sm:px-6 md:py-3 lg:px-8">
       <div className="flex flex-col gap-4 md:min-h-[calc(100dvh-1.5rem)]">
-        <DashboardStats
-          title={firstName ? `Welcome back, ${firstName}` : "Welcome back"}
-          stats={stats}
-        />
+        {/* "Good evening, Krisno": user-er nijer ghori onujayi */}
+        <DashboardStats title={<Greeting name={firstName} />} stats={stats} />
 
         <div className="grid flex-1 grid-cols-1 gap-4 @2xl:grid-cols-2 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_20rem] @min-[69rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_22rem]">
           <WeeklyApplicationsChart data={weeklyData} className="@2xl:col-span-2" />

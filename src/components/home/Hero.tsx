@@ -1,111 +1,56 @@
-"use client"
-import { ArrowUpRight } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
 import Link from "next/link";
+import { ArrowRight } from "@gravity-ui/icons";
 import HeroRobot from "./HeroRobot";
+import RotatingText from "./RotatingText";
 
-const GREETINGS = {
-  morning: [
-    "Good morning",
-    "Morning",
-    "Rise and shine",
-    "Fresh start today",
-  ],
-  afternoon: [
-    "Good afternoon",
-    "Afternoon",
-    "Hope your day is going well",
-    "Welcome back",
-  ],
-  evening: [
-    "Good evening",
-    "Evening",
-    "Winding down",
-    "Good to see you",
-  ],
-  night: [
-    "Burning the midnight oil",
-    "Working late",
-    "Night owl mode",
-    "Still up",
-  ],
-};
+// Home page-er prothom screen: majhkhane robot, ek-ta boro kotha, ek line-e ki kore,
+// ar ekta button. Kothar shesh shobdo ta ghure ghure bodlay (applications, interviews,
+// follow-ups, offers) #1C1C1C box-er vitore, React Bits-er Rotating Text-er moto (RotatingText.tsx).
+// Shob screen-e puro screen jure (svh: phone-er browser bar shoho-o dhore), lekha majhe.
+// Shubheccha (Good morning ityadi) ekhon dashboard home-er title-e: components/dashboard/Greeting.tsx
 
-// Ei function ta niche inline script hishebe-o browser-e jay, tai er vitor theke
-// baire-r kono variable ba function use kora jabe na.
-function getGreeting(greetings: typeof GREETINGS) {
-  const now = new Date();
-  const hour = now.getHours();
-
-  // Kon shomoy, sheta ager bujhe nei
-  let period: "morning" | "afternoon" | "evening" | "night";
-  if (hour < 5) period = "night";
-  else if (hour < 12) period = "morning";
-  else if (hour < 17) period = "afternoon";
-  else if (hour < 22) period = "evening";
-  else period = "night";
-
-  const list = greetings[period];
-
-  // Aj-er tarikh + shomoy, jeta diye random fix hobe (ekii text dile shobshomoy ekii number)
-  const seed = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}-${period}`;
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) % 1000003;
-  }
-
-  return `${list[hash % list.length]}.`;
-}
-
-// Page ta build-er shomoy banano, tai HTML-e thake server-er shomoy-er greeting. Ei script
-// prothom paint-er agei user-er shomoy onujayi bodle dey. Na hole React load-er por mismatch
-// peye puro hero abar banay, ar lekha ta chokher shamne bodlay.
-const GREETING_SCRIPT = `document.currentScript.previousElementSibling.textContent=(${getGreeting.toString()})(${JSON.stringify(GREETINGS)})`;
+const WORDS = ["applications", "interviews", "follow-ups", "offers"];
 
 export default function Hero() {
   return (
-    <section className="flex min-h-screen items-center px-6 md:px-16">
-      <div className="max-w-5xl mx-auto">
-        <p className="mb-4 text-[11px] font-bold uppercase tracking-wide sm:text-sm lg:mb-6">
-          <span className="text-[#B9A0F3]">Job Tracker</span>
-          <span className="mx-2 text-white/40">·</span>
-          <span className="text-[#F7E78F]">
-            Stay on top of every application
-          </span>
-          <HeroRobot />
-        </p>
+    // pt: upore navbar (top-6, ~56px) er jayga
+    <section className="mx-auto flex min-h-svh w-full max-w-294 flex-col items-center justify-center px-6 pt-28 pb-12 text-center text-white lg:pt-32 lg:pb-16">
+      {/* Phone-e robot dekhano hoy na */}
 
-        <h1
-          suppressHydrationWarning
-          className="text-5xl font-bold leading-[0.95] tracking-tight text-white sm:text-6xl md:text-7xl lg:text-[88px]"
-        >
-          {getGreeting(GREETINGS)}
-        </h1>
-        {/* h1-er thik porei thakte hobe */}
-        <script
-          suppressHydrationWarning
-          type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
-          dangerouslySetInnerHTML={{ __html: GREETING_SCRIPT }}
+      {/* Phone-e screen-er chowra dhore boro (375px-e ~51px, boro phone-e 58-64px), jate screen
+          bhore thake, kintu "applications"-er box 320px phone-eo dhore. sm theke dhire dhire
+          96px porjonto (640px-e ~63px, tai lafay na). */}
+      <h1 className="hero-rise text-[min(13.5vw,4rem)] leading-[0.95] font-normal tracking-tighter text-[#DEDEDE] sm:text-[clamp(2.75rem,calc(4.1vw+2.3rem),6rem)]">
+        {/* Screen reader ek-sathe puro kotha ta pore, ghurte thaka shobdo gulo na */}
+        <span className="sr-only">Never lose track of your applications, interviews, follow-ups or offers.</span>
+        <span aria-hidden="true" className="block text-balance">
+          Never lose track of your
+        </span>
+        {/* Majhe box, shobdo bodlale box ta notun chowra-y spring kore.
+            mt: "your"-er y-er lej box-er gaye na lage.
+            Line 1.1: akkhor-er ghor, tar niche RotatingText-er pb p, y-er lej dhore.
+            Upore padding nei, niche ache: tate choto hater akkhor gulo box-er thik majhe dekhay. */}
+        <span aria-hidden="true" className="mt-[0.22em] flex justify-center leading-[1.1]">
+          <RotatingText texts={WORDS} className="rounded-[0.16em] bg-[#1C1C1C] px-[0.28em] pb-[0.16em]" />
+        </span>
+      </h1>
+
+      <p className="hero-rise mt-8 max-w-xl text-lg leading-relaxed text-pretty text-[#8a8a8a] [animation-delay:120ms] sm:text-xl">
+        Send Claude a job link and it saves the role for you. See where every application stands and who to
+        follow up with next.
+      </p>
+
+      {/* Login kora na thakle proxy.ts nijei /login-e pathay */}
+      <Link
+        href="/dashboard/home"
+        className="group hero-rise mt-10 inline-flex h-12 items-center gap-2.5 rounded-full bg-white px-7 text-base font-semibold tracking-tight text-black transition-colors [animation-delay:220ms] hover:bg-neutral-200 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414] focus-visible:outline-none lg:h-14 lg:px-8 lg:text-lg"
+      >
+        Start tracking
+        <ArrowRight
+          aria-hidden="true"
+          className="size-4 transition-transform duration-300 ease-out group-hover:translate-x-1"
         />
-
-        <p className="mt-6 max-w-xl text-base leading-relaxed text-white/60 sm:text-sm md:text-lg lg:mt-8 lg:text-[20px]">
-          Here&apos;s where every application stands — what you sent,
-          what&apos;s pending, and what needs a follow-up.
-        </p>
-
-        <Link href="/dashboard/applications">
-          <Button className="group mt-8 h-10 rounded-full bg-white pl-5 pr-1.5 text-black shadow-[0_12px_35px_rgba(0,0,0,0.15)] transition-all duration-300 hover:bg-neutral-100 sm:h-11 sm:pl-6 md:h-12 md:pl-7 lg:mt-12 lg:h-14 lg:pl-8">
-            <span className="text-sm font-semibold tracking-tight sm:text-base lg:text-lg">
-              Applications
-            </span>
-
-            <span className="ml-3 flex h-7 w-7 items-center justify-center rounded-full bg-black text-white transition-transform duration-300 ease-out group-hover:rotate-45 sm:ml-4 sm:h-8 sm:w-8 md:h-9 md:w-9 lg:h-11 lg:w-11">
-              <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-5 lg:w-5" />
-            </span>
-          </Button>
-        </Link>
-
-      </div>
+      </Link>
     </section>
   );
 }
