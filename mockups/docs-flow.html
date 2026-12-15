@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Docs Feature — Function Call Flow</title>
+<style>
+  :root {
+    --bg: #0b0b0c;
+    --card: #17171a;
+    --card2: #141417;
+    --text: #ededef;
+    --muted: #9b9ba3;
+    --line: rgba(255, 255, 255, 0.1);
+    --client: #8ec5f7;
+    --server: #f3c98b;
+    --mongo: #7bd88f;
+    --blob: #e3a8f7;
+    --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+    --sans: "Nirmala UI", "Noto Sans Bengali", "Segoe UI", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.55;
+    counter-reset: step;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 28px 18px 80px;
+  }
+
+  /* ---------------- header ---------------- */
+
+  header.hero {
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background:
+      radial-gradient(120% 140% at 0% 0%, rgba(142, 197, 247, 0.1), transparent 55%),
+      radial-gradient(120% 140% at 100% 0%, rgba(227, 168, 247, 0.08), transparent 55%),
+      var(--card2);
+    padding: 22px 22px 18px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+
+  .sub {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.03);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .chip i {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    display: inline-block;
+  }
+
+  .c-client i { background: var(--client); }
+  .c-server i { background: var(--server); }
+  .c-mongo i { background: var(--mongo); }
+  .c-blob i { background: var(--blob); }
+
+  /* ---------------- serial chains ---------------- */
+
+  .serial {
+    margin-top: 18px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .chain-block {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card2);
+    padding: 10px 12px;
+    overflow: hidden;
+  }
+
+  .chain-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .chain-label b { color: var(--text); letter-spacing: 0; text-transform: none; font-size: 12px; }
+
+  pre.chain {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: #cfcfd6;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  pre.chain .n { color: #6f6f78; }
+  pre.chain .a { color: var(--client); }
+  pre.chain .b { color: var(--server); }
+  pre.chain .c { color: var(--mongo); }
+  pre.chain .d { color: var(--blob); }
+
+  /* ---------------- phase ---------------- */
+
+  main { margin-top: 30px; display: grid; gap: 34px; }
+
+  section.phase { --accent: var(--client); }
+
+  section.phase[data-phase="1"] { --accent: #9be3a8; }
+  section.phase[data-phase="2"] { --accent: var(--client); }
+  section.phase[data-phase="3"] { --accent: #c9a7f7; }
+  section.phase[data-phase="4"] { --accent: #f79b9b; }
+
+  .phase-head {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 2px 10px;
+    background: linear-gradient(var(--bg) 72%, rgba(11, 11, 12, 0));
+    border-bottom: 1px solid transparent;
+  }
+
+  .phase-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    border-radius: 8px;
+    padding: 3px 7px;
+  }
+
+  .phase-head h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .phase-head .where {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .trigger-note {
+    margin: 6px 0 14px;
+    border: 1px dashed color-mix(in srgb, var(--accent) 35%, var(--line));
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: #cfcfd6;
+  }
+
+  .trigger-note b { color: var(--accent); font-weight: 600; }
+
+  .trigger-note ul { margin: 6px 0 0; padding-left: 18px; }
+  .trigger-note li { margin: 2px 0; }
+
+  .trigger-note code {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: #e6e6ea;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+
+  /* ---------------- steps ---------------- */
+
+  ol.steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  ol.steps::before {
+    content: "";
+    position: absolute;
+    left: 15px;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: linear-gradient(var(--line), var(--line));
+  }
+
+  li.step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    column-gap: 12px;
+    align-items: start;
+    counter-increment: step;
+  }
+
+  .marker {
+    width: 30px;
+    height: 30px;
+    margin-top: 4px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: #0f0f11;
+    border: 1.5px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    z-index: 1;
+  }
+
+  .marker::before { content: counter(step, decimal-leading-zero); }
+
+  .card {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+    padding: 10px 12px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .card:hover {
+    border-color: rgba(255, 255, 255, 0.18);
+    background: #1a1a1e;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .fn {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #f4f4f6;
+    word-break: break-word;
+  }
+
+  .loc {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    border-left: 1px solid var(--line);
+    padding-left: 8px;
+  }
+
+  .desc {
+    margin: 5px 0 0;
+    font-size: 12.5px;
+    color: #b9b9c1;
+  }
+
+  .actor {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+
+  .actor.client { color: var(--client); background: rgba(142, 197, 247, 0.12); }
+  .actor.server { color: var(--server); background: rgba(243, 201, 139, 0.12); }
+  .actor.mongo  { color: var(--mongo);  background: rgba(123, 216, 143, 0.12); }
+  .actor.blob   { color: var(--blob);   background: rgba(227, 168, 247, 0.12); }
+
+  .ev {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #d8d8de;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 1px 5px;
+  }
+
+  .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 5px;
+    padding: 1px 6px;
+  }
+
+  .tag.ok  { color: #9be3a8; background: rgba(155, 227, 168, 0.12); }
+  .tag.warn { color: #f3c98b; background: rgba(243, 201, 139, 0.12); }
+  .tag.err { color: #f79b9b; background: rgba(247, 155, 155, 0.12); }
+  .tag.info { color: #c9a7f7; background: rgba(201, 167, 247, 0.12); }
+
+  .branch {
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-left: 2px dashed rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 0 8px 8px 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .branch b {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: #d5d5dc;
+    font-weight: 600;
+  }
+
+  .branch + .branch { margin-top: 5px; }
+
+  /* ---------------- footer ---------------- */
+
+  footer {
+    margin-top: 40px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card2);
+    padding: 14px 16px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  footer b { color: var(--text); }
+
+  .kv {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .kv div {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 7px 10px;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .kv span {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .kv strong { font-size: 13px; color: var(--text); }
+
+  @media (max-width: 560px) {
+    .page { padding: 18px 12px 60px; }
+    h1 { font-size: 20px; }
+    .loc { border-left: 0; padding-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <h1>Docs Feature — Function Call Flow</h1>
+    <p class="sub">পেজে ঢোকা → ফাইল আপলোড → ওপেন/ডাউনলোড → ডিলিট — কোন ফাংশন থেকে serially কোনটা hit হচ্ছে।</p>
+    <div class="legend">
+      <span class="chip c-client"><i></i>CLIENT — DocsView.tsx</span>
+      <span class="chip c-server"><i></i>SERVER — Next.js route/page</span>
+      <span class="chip c-mongo"><i></i>MONGODB — documents</span>
+      <span class="chip c-blob"><i></i>VERCEL BLOB — private file</span>
+    </div>
+  </header>
+
+  <div class="serial">
+    <div class="chain-block">
+      <div class="chain-label">A · Page load <b>serially</b></div>
+      <pre class="chain"><span class="n">01</span> <span class="b">DocsPage()</span> → <span class="b">getUserSession()</span> → <span class="b">listDocuments(user.id)</span>
+   → <span class="c">find().sort().limit(500).toArray()</span> → <span class="c">map(toDocumentItem)</span>
+   → <span class="a">&lt;DocsView initialDocuments /&gt;</span> → <span class="a">useState(initialDocuments)</span> → <span class="a">useMemo(filters, counts)</span></pre>
+    </div>
+    <div class="chain-block">
+      <div class="chain-label">B · Upload <b>serially</b></div>
+      <pre class="chain"><span class="n">02</span> <span class="a">handleFiles()</span> → <span class="a">uploadWithProgress()</span> → <span class="a">xhr.send(FormData)</span>
+   → <span class="b">POST /api/docs</span> → <span class="b">getUserSession()</span> → <span class="b">formData()</span>
+   → <span class="b">sanitizeFileName()</span> → <span class="b">resolveContentType()</span> → <span class="b">buildDocumentPathname()</span>
+   → <span class="d">put(private)</span> → <span class="b">saveDocument()</span> → <span class="c">insertOne()</span> → <span class="b">201</span>
+   → <span class="a">setDocuments()</span> → <span class="a">successToast()</span></pre>
+    </div>
+    <div class="chain-block">
+      <div class="chain-label">C · Open / Download <b>serially</b></div>
+      <pre class="chain"><span class="n">03</span> <span class="a">Open / Download click</span> → <span class="b">GET /api/docs/:id</span> → <span class="b">getUserSession()</span>
+   → <span class="b">findOwnedDocument()</span> → <span class="c">findOne({_id, userId})</span>
+   → <span class="d">get(private)</span> → <span class="b">contentDisposition()</span> → <span class="b">NextResponse(stream)</span></pre>
+    </div>
+    <div class="chain-block">
+      <div class="chain-label">D · Delete <b>serially</b></div>
+      <pre class="chain"><span class="n">04</span> <span class="a">Delete click</span> → <span class="a">setDeleteTarget()</span> → <span class="a">ConfirmModal</span> → <span class="a">handleDelete()</span>
+   → <span class="b">DELETE /api/docs/:id</span> → <span class="b">getUserSession()</span> → <span class="b">findOwnedDocument()</span>
+   → <span class="d">del(private)</span> → <span class="b">deleteDocumentRecord()</span> → <span class="c">deleteOne()</span> → <span class="b">204</span>
+   → <span class="a">setDocuments(filter)</span> → <span class="a">successToast()</span></pre>
+    </div>
+  </div>
+
+  <main>
+
+    <!-- ============================================================ -->
+    <section class="phase" data-phase="1">
+      <div class="phase-head">
+        <span class="phase-num">PHASE 1</span>
+        <h2>পেজ লোড — /dashboard/docs</h2>
+        <span class="where">loading.tsx → page.tsx → db/documents.ts</span>
+      </div>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="fn">URL → /dashboard/docs</span><span class="ev">navigation</span></div>
+            <p class="desc">App Router রুট ম্যাচ করে। একই ফোল্ডারে <code>loading.tsx</code> থাকায় Next.js সাথে সাথে skeleton দেখায়।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">DocsLoading()</span><span class="loc">loading.tsx:6</span></div>
+            <p class="desc">Suspense fallback: ৪টা ফিল্টার pill + ৬টা কার্ডের skeleton, <code>animate-pulse</code>।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">DocsPage()</span><span class="loc">page.tsx:12</span></div>
+            <p class="desc">Async server component — ব্রাউজারে JS পাঠানোর আগেই ডেটা লোড হয়।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">getUserSession()</span><span class="loc">core/session.ts</span></div>
+            <p class="desc">better-auth-এর <code>auth.api.getSession({ headers })</code> — সেশন থেকে user বের করে।</p>
+            <div class="branch"><b>if (!user)</b> → <span class="tag err">redirect</span> <code>redirect("/login")</code> — ডেটা কোয়েরিই হয় না। <span class="loc">page.tsx:15–17</span></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">listDocuments(user.id)</span><span class="loc">db/documents.ts:83</span></div>
+            <p class="desc">userId আসে সেশন থেকে — কখনো URL/body থেকে নয়।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor mongo">MONGO</span><span class="fn">find({ userId }).sort({ uploadedAt: -1, _id: -1 }).limit(500).toArray()</span></div>
+            <p class="desc">শুধু নিজের ডকুমেন্ট, নতুন আগে, সর্বোচ্চ ৫০০টা। <span class="loc">db/documents.ts:85–88</span></p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">map(toDocumentItem)</span><span class="loc">db/documents.ts:90 → 72</span></div>
+            <p class="desc"><code>_id → string</code>, <code>Date → ISO string</code> — এবং <code>pathname</code>/<code>userId</code> বাদ দিয়ে public shape।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">return DocumentItem[]</span></div>
+            <p class="desc">Blob URL/pathname কখনো ক্লায়েন্টে যায় না।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">&lt;DocsView initialDocuments={documents} /&gt;</span><span class="loc">page.tsx:27</span></div>
+            <p class="desc">লেআউট কার্ডের ভেতরে ক্লায়েন্ট কম্পোনেন্ট রেন্ডার।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">useState(initialDocuments)</span><span class="loc">DocsView.tsx:147</span></div>
+            <p class="desc">Hydration-এ ডেটা রেডি — আলাদা <code>fetch</code> বা দ্বিতীয় লোডিং নেই।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">useMemo → filteredDocuments, counts</span><span class="loc">DocsView.tsx:163, 176</span></div>
+            <p class="desc">সার্চ টেক্সট + টাইপ ফিল্টার মিলিয়ে লিস্ট; প্রতিটা টাইপের সংখ্যা।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">render → filter tabs + grid / empty state</span><span class="loc">DocsView.tsx:399, 427</span></div>
+            <p class="desc">ডকুমেন্ট থাকলে কার্ড গ্রিড, না থাকলে "No documents yet"।</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="phase" data-phase="2">
+      <div class="phase-head">
+        <span class="phase-num">PHASE 2</span>
+        <h2>ফাইল আপলোড</h2>
+        <span class="where">DocsView.tsx → POST /api/docs → Blob + Mongo</span>
+      </div>
+
+      <div class="trigger-note">
+        <b>৩টা প্রবেশপথ, সবই শেষে `handleFiles()`-এ মেশে:</b>
+        <ul>
+          <li>Upload বাটন: <code>onClick</code> → <code>fileInputRef.current?.click()</code> — DocsView.tsx:305</li>
+          <li>ফাইল সিলেক্ট: <code>&lt;input onChange&gt;</code> → <code>handleFiles(files)</code> — DocsView.tsx:513–515</li>
+          <li>Drag &amp; drop: <code>onDragOver</code> → <code>isDragging=true</code>, <code>onDrop</code> → <code>handleFiles(dataTransfer.files)</code> — DocsView.tsx:274–287</li>
+        </ul>
+      </div>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">handleFiles(fileList)</span><span class="loc">DocsView.tsx:194</span></div>
+            <p class="desc"><code>FileList</code> → array; খালি হলে কিছু করে না।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">validation → errorToast() + continue</span><span class="loc">DocsView.tsx:198–212</span></div>
+            <p class="desc">আগের আপলোড চলমান থাকলে থামে; ৪ MB-এর বেশি বা ০ বাইট ফাইল বাদ দেয় (পুরো batch নয়)।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">setTasks([...prev, { key, name, progress: 0 }])</span><span class="loc">DocsView.tsx:215</span></div>
+            <p class="desc">progress row UI-তে যোগ হয়।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">uploadWithProgress(file, onProgress)</span><span class="loc">DocsView.tsx:84</span></div>
+            <p class="desc"><code>fetch</code>-এ progress পাওয়া যায় না, তাই <code>XMLHttpRequest</code>-এর Promise wrapper।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">xhr.open("POST", "/api/docs")</span><span class="loc">DocsView.tsx:89–90</span></div>
+            <p class="desc">একই origin-এর API, তাই relative URL।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">xhr.upload "progress" → onProgress(%) → updateTask()</span><span class="loc">DocsView.tsx:92–95 → 188</span></div>
+            <p class="desc">প্রতি ইভেন্টে task state আপডেট → progress bar-এর <code>width</code> বাড়ে। <span class="loc">DocsView.tsx:387–392</span></p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">xhr.send(FormData)</span><span class="loc">DocsView.tsx:123–125</span></div>
+            <p class="desc"><code>form.append("file", file)</code> — multipart body সার্ভারে যায়।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">POST(req)</span><span class="loc">api/docs/route.ts:37</span></div>
+            <p class="desc">এখান থেকে সার্ভার-সাইড ধাপ শুরু।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">getUserSession()</span><span class="loc">route.ts:39–42</span></div>
+            <p class="desc">userId সেশন থেকেই — request body থেকে কখনো নয়।</p>
+            <div class="branch"><b>if (!user)</b> → <span class="tag err">401</span> <code>Unauthorized</code></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">content-length check</span><span class="loc">route.ts:45–48</span></div>
+            <p class="desc">body পড়ার আগেই বড় রিকোয়েস্ট আটকায়।</p>
+            <div class="branch"><b>if (len &gt; 4MB + 1MB)</b> → <span class="tag warn">413</span> <code>File is too large</code></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">req.formData() → form.get("file")</span><span class="loc">route.ts:51–56</span></div>
+            <p class="desc">Malformed multipart হলে <code>.catch(() =&gt; null)</code>।</p>
+            <div class="branch"><b>if !(file instanceof File)</b> → <span class="tag err">400</span> <code>No file provided</code></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">size checks</span><span class="loc">route.ts:58–64</span></div>
+            <div class="branch"><b>if (size === 0)</b> → <span class="tag err">400</span> <code>File is empty</code></div>
+            <div class="branch"><b>if (size &gt; MAX)</b> → <span class="tag warn">413</span> <code>File is too large</code></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">sanitizeFileName(file.name)</span><span class="loc">route.ts:68 → db:38</span></div>
+            <p class="desc">Control char / slash বাদ, space collapse, ১৮০ অক্ষরে সীমা।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">resolveContentType(fileName, file.type)</span><span class="loc">route.ts:69 → db:60</span></div>
+            <p class="desc">MIME allowlist → না মিললে extension map → দুটোই fail হলে reject।</p>
+            <div class="branch"><b>if (!contentType)</b> → <span class="tag warn">415</span> <code>This file type is not allowed</code></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">buildDocumentPathname(user.id, fileName)</span><span class="loc">route.ts:79 → db:51</span></div>
+            <p class="desc"><code>userDocumentFolder()</code> (SHA-256) + <code>randomUUID()</code> → <code>docs/&lt;hash&gt;/&lt;uuid&gt;.pdf</code>। raw userId path-এ নেই।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor blob">BLOB</span><span class="fn">put(pathname, file, { access: "private", ...blobAuth })</span><span class="loc">route.ts:83–89</span></div>
+            <p class="desc">আসল ফাইল Vercel Blob-এ, private। URL/pathname ক্লায়েন্টে ফেরত যায় না।</p>
+            <div class="branch"><b>catch</b> → <span class="tag err">502</span> <code>Upload failed</code> — DB-তে কিছু লেখা হয় না</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">saveDocument(user.id, { pathname: blob.pathname, ... })</span><span class="loc">route.ts:97 → db:106</span></div>
+            <p class="desc">Blob সফল হলেই metadata সেভ — pathname সার্ভারের তৈরি।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor mongo">MONGO</span><span class="fn">documents.insertOne(record)</span><span class="loc">db:125</span></div>
+            <p class="desc"><code>_id</code>, <code>userId</code>, <code>pathname</code>, name/type/size, <code>uploadedAt</code>।</p>
+            <div class="branch"><b>catch</b> → <code>del(blob.url)</code> দিয়ে orphan blob পরিষ্কার → <span class="tag err">500</span> <span class="loc">route.ts:105–109</span></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">toDocumentItem(record) → 201 { document }</span><span class="loc">db:126 → route.ts:104</span></div>
+            <p class="desc">ক্লায়েন্ট যে শেপ পায়: <code>id, fileName, contentType, size, uploadedAt</code>।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">xhr "load" → JSON.parse → resolve(document)</span><span class="loc">DocsView.tsx:97–108</span></div>
+            <div class="branch"><b>if 2xx &amp;&amp; data.document</b> → resolve</div>
+            <div class="branch"><b>if 401</b> → reject "Session expired. Please log in again."</div>
+            <div class="branch"><b>else</b> → reject <code>data.error ?? "Upload failed"</code></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">setDocuments([document, ...prev])</span><span class="loc">DocsView.tsx:225</span></div>
+            <p class="desc">নতুন ডকুমেন্ট সবার আগে — রিফ্রেশ ছাড়াই গ্রিডে দেখা যায়।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">setTasks(filter out key) + successToast()</span><span class="loc">DocsView.tsx:226–227</span></div>
+            <p class="desc">progress row সরে যায়, সফল টোস্ট দেখায়।</p>
+            <div class="branch"><b>catch</b> → <code>updateTask({ error })</code> → লাল মেসেজ + X দিয়ে dismiss <span class="loc">DocsView.tsx:228–232</span></div>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="phase" data-phase="3">
+      <div class="phase-head">
+        <span class="phase-num">PHASE 3</span>
+        <h2>ওপেন / ডাউনলোড</h2>
+        <span class="where">GET /api/docs/:id</span>
+      </div>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">&lt;a href="/api/docs/{id}"&gt; / ?download=1</span><span class="loc">DocsView.tsx:457, 467</span></div>
+            <p class="desc">Open নতুন ট্যাবে inline; Download-এ <code>?download=1</code> → attachment।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">GET(req, { params })</span><span class="loc">api/docs/[id]/route.ts:35</span></div>
+            <div class="row" style="margin-top:6px"><span class="fn" style="font-size:11.5px;color:#cfcfd6">await params</span><span class="loc">:36</span></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">getUserSession()</span><span class="loc">[id]/route.ts:39</span></div>
+            <div class="branch"><b>if (!user)</b> → <span class="tag err">401</span></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">findOwnedDocument(user.id, id)</span><span class="loc">[id]/route.ts:44 → db:95</span></div>
+            <p class="desc">id + userId দুটোই মিলতে হবে — অন্যের id দিলেও কিছু পাওয়া যায় না।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor mongo">MONGO</span><span class="fn">ObjectId.isValid(id) → findOne({ _id, userId })</span><span class="loc">db:99–101</span></div>
+            <div class="branch"><b>invalid বা না পাওয়া গেলে</b> → <span class="tag err">404</span> <code>Document not found</code></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor blob">BLOB</span><span class="fn">get(document.pathname, { access: "private", ...blobAuth })</span><span class="loc">[id]/route.ts:54</span></div>
+            <div class="branch"><b>catch</b> → <span class="tag err">502</span> <code>Could not open document</code></div>
+            <div class="branch"><b>if !blob || statusCode !== 200 || !stream</b> → <span class="tag err">404</span></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">wantsDownload → inline</span><span class="loc">[id]/route.ts:69–70</span></div>
+            <p class="desc"><code>inline = !download &amp;&amp; INLINE_DOCUMENT_TYPES.has(contentType)</code> — HTML/SVG allowlist-এ নেই, তাই XSS নেই।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">contentDisposition(fileName, inline)</span><span class="loc">[id]/route.ts:77 → 19</span></div>
+            <p class="desc">ASCII fallback + RFC 5987 encoded নাম — বাংলা নামও নিরাপদ, header injection নেই।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">new NextResponse(blob.stream, { headers })</span><span class="loc">[id]/route.ts:72</span></div>
+            <p class="desc">ফাইল স্ট্রিম হয়ে ব্রাউজারে — মেমোরিতে পুরো লোড হয় না।</p>
+            <div class="row" style="margin-top:7px">
+              <span class="ev">Content-Type</span><span class="ev">Content-Disposition</span><span class="ev">no-store</span><span class="ev">nosniff</span><span class="ev">no-referrer</span>
+            </div>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="phase" data-phase="4">
+      <div class="phase-head">
+        <span class="phase-num">PHASE 4</span>
+        <h2>ডিলিট</h2>
+        <span class="where">DocsView.tsx → DELETE /api/docs/:id</span>
+      </div>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">onClick → setDeleteTarget(document)</span><span class="loc">DocsView.tsx:477</span></div>
+            <p class="desc">ট্র্যাশ আইকনে ক্লিক — এখনো কিছু মুছে না।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">ConfirmModal isOpen={deleteTarget !== null}</span><span class="loc">DocsView.tsx:520</span></div>
+            <p class="desc">ভুল করে ডিলিট ঠেকাতে confirmation, ফাইলের নামসহ।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">onConfirm → handleDelete()</span><span class="loc">DocsView.tsx:236</span></div>
+            <p class="desc"><code>setIsDeleting(true)</code> → modal-এ pending state।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">fetch(`/api/docs/${id}`, { method: "DELETE" })</span><span class="loc">DocsView.tsx:242</span></div>
+            <div class="branch"><b>if !ok &amp;&amp; status !== 404</b> → throw → errorToast <span class="loc">DocsView.tsx:246, 255</span></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">DELETE(_req, { params })</span><span class="loc">[id]/route.ts:88</span></div>
+            <div class="branch"><b>if (!user)</b> → <span class="tag err">401</span> <span class="loc">:91</span></div>
+            <div class="branch"><b>if (!findOwnedDocument)</b> → <span class="tag err">404</span> <span class="loc">:96</span></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor blob">BLOB</span><span class="fn">del(document.pathname, blobAuth)</span><span class="loc">[id]/route.ts:104</span></div>
+            <p class="desc">প্রথমে ফাইল, পরে metadata — ব্যর্থ হলে record রেখে দেওয়া হয় যাতে retry করা যায়।</p>
+            <div class="branch"><b>catch</b> → <span class="tag err">502</span> <code>Could not delete document</code> (metadata অটুট)</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">deleteDocumentRecord(user.id, id)</span><span class="loc">[id]/route.ts:110 → db:131</span></div>
+            <div class="row" style="margin-top:6px"><span class="actor mongo">MONGO</span><span class="fn">deleteOne({ _id, userId })</span><span class="loc">db:134</span></div>
+            <p class="desc">Ownership মিললে <code>deletedCount === 1</code>।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor server">SERVER</span><span class="fn">204 No Content</span><span class="loc">[id]/route.ts:112</span></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">setDocuments(filter id) → setDeleteTarget(null) → successToast()</span><span class="loc">DocsView.tsx:250–254</span></div>
+            <p class="desc">কার্ড সাথে সাথে UI থেকে সরে যায়।</p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="marker"></span>
+          <div class="card">
+            <div class="row"><span class="actor client">CLIENT</span><span class="fn">finally → setIsDeleting(false)</span><span class="loc">DocsView.tsx:257–259</span></div>
+            <p class="desc">সফল/ব্যর্থ যাই হোক modal আবার ব্যবহারযোগ্য।</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+  </main>
+
+  <footer>
+    <b>মনে রাখার সংখ্যা</b>
+    <div class="kv">
+      <div><span>MAX SIZE</span><strong>4 MB</strong></div>
+      <div><span>LIST LIMIT</span><strong>500</strong></div>
+      <div><span>UPLOAD OK</span><strong>201</strong></div>
+      <div><span>TOO LARGE</span><strong>413</strong></div>
+      <div><span>BAD TYPE</span><strong>415</strong></div>
+      <div><span>NOT FOUND</span><strong>404</strong></div>
+      <div><span>BLOB FAIL</span><strong>502</strong></div>
+      <div><span>DELETE OK</span><strong>204</strong></div>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

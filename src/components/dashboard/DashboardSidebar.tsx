@@ -13,6 +13,7 @@ import {
   Briefcase,
   Calendar,
   Comment,
+  FileText,
   Gear,
   Globe,
   House,
@@ -27,6 +28,7 @@ const BRAND_NAME = "JTracker";
 const MAIN_NAV = [
   { label: "Home", href: "/dashboard/home", icon: House },
   { label: "Applications", href: "/dashboard/applications", icon: Briefcase },
+  { label: "Docs", href: "/dashboard/docs", icon: FileText },
   { label: "Interviews", href: "/dashboard/interviews", icon: Comment },
   { label: "Calendar", href: "/dashboard/calendar", icon: Calendar },
 ];
