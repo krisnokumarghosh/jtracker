@@ -293,7 +293,7 @@ function CalendarCard() {
 export default function DashboardPreview() {
   return (
     // Nicher padding-e tab-er 90px dhora
-    <section className="mx-auto w-full max-w-294 px-6 pt-20 pb-42.5 text-white lg:pt-28 lg:pb-50.5">
+    <section id="dashboard" className="mx-auto w-full max-w-294 px-6 pt-20 pb-42.5 text-white lg:pt-28 lg:pb-50.5">
       <h2 className="text-xs leading-7 font-semibold tracking-[0.14em] text-[#8a8a8a] uppercase">
         Dashboard
       </h2>

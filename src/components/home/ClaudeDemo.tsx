@@ -319,7 +319,7 @@ export default function ClaudeDemo() {
 
   return (
     // Nicher padding-e tab-er 90px dhora
-    <section className="mx-auto w-full max-w-294 px-6 pt-20 pb-42.5 text-white lg:pt-28 lg:pb-50.5">
+    <section id="claude" className="mx-auto w-full max-w-294 px-6 pt-20 pb-42.5 text-white lg:pt-28 lg:pb-50.5">
       {/* Dashboard ar How it works-er moto chhoto label. Boro screen-e dan pashe chhoto lekha,
           nicher card-er dan kinara borabor; phone-e label-er niche. */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-16">

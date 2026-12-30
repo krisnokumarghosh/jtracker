@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { FaLinkedin, FaGithub } from "react-icons/fa6";
-import Logo from "../logo";
 import Reveal from "./Reveal";
 
 const LINKEDIN_URL = "https://www.linkedin.com/in/krisno-ghosh/";
@@ -65,8 +64,7 @@ export default function Footer() {
         {/* ============ Bottom: subtitle, chips, legal bar ============ */}
         <div className="mx-auto w-full max-w-294 px-6">
           <Reveal>
-            <p className="flex items-center gap-2 text-lg font-normal tracking-[-0.01em] text-zinc-400 sm:text-xl">
-              <Logo/>
+            <p className="text-lg font-normal tracking-[-0.01em] text-zinc-400 sm:text-xl">
               Track every application. Land the offer.
             </p>
           </Reveal>
