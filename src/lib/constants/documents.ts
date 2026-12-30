@@ -7,6 +7,9 @@
 export const MAX_DOCUMENT_SIZE = 4 * 1024 * 1024; // 4 MB
 export const MAX_DOCUMENT_SIZE_LABEL = "4 MB";
 
+// Docs page ek-bar e koyta document ane
+export const DOCUMENTS_PAGE_SIZE = 16;
+
 // Ei type gulo-i upload kora jabe. HTML/SVG ba onno script chalate para type
 // bad diyechi, karon segulo amader origin theke serve hole XSS hoye jete pare.
 export const ALLOWED_DOCUMENT_TYPES = [

@@ -10,8 +10,19 @@ export interface DocumentItem {
   uploadedAt: string; // ISO string
 }
 
-export interface GetDocumentsResponse {
-  documents: DocumentItem[];
+// Filter tab gulo
+export type DocumentTypeFilter = "all" | "pdf" | "image" | "other";
+
+export type DocumentFilters = {
+  search: string;
+  type: DocumentTypeFilter;
+};
+
+// Database theke ek-bar e ja ashe
+export interface DocumentPage {
+  documents: DocumentItem[]; // ei page-er document (max 16 ta)
+  total: number; // search + filter e mot koyta mile
+  counts: Record<DocumentTypeFilter, number>; // tab-er pashe je shonkha
 }
 
 export interface UploadDocumentResponse {

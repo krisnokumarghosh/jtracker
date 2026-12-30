@@ -1,27 +1,35 @@
 // File: src/components/dashboard/DocsView.tsx
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { motion } from "framer-motion";
 import {
   CloudArrowUpIn,
-  Eye,
   FileArrowDown,
   FileText,
+  Picture,
   FolderOpen,
   Magnifier,
   TrashBin,
   Xmark,
 } from "@gravity-ui/icons";
 import type {
+  DocumentFilters,
   DocumentItem,
-  UploadDocumentResponse,
+  DocumentPage,
+  DocumentTypeFilter,
 } from "@/lib/dataInterfase/document";
 import {
   DOCUMENT_ACCEPT,
   MAX_DOCUMENT_SIZE,
   MAX_DOCUMENT_SIZE_LABEL,
 } from "@/lib/constants/documents";
+import {
+  deleteDocumentAction,
+  getDocumentsAction,
+} from "@/lib/actions/documents";
 import { errorToast, successToast } from "@/lib/toasts";
+import { uploadWithProgress } from "@/lib/utils/uploadDocument";
 import { formatDate } from "@/lib/utils/formatters";
 import { ConfirmModal } from "./ConfirmModal";
 import { PageHeader } from "./PageHeader";
@@ -37,14 +45,18 @@ const focusRing =
 const primaryButton = `inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#141414] transition-colors hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;
 
 const searchClass =
-  "h-11 w-full rounded-full border border-white/[0.08] bg-white/[0.04] py-0 pr-4 pl-10 text-sm text-white outline-none transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-zinc-600 hover:bg-white/[0.06] focus-visible:border-white/40 focus-visible:bg-white/[0.06] focus-visible:ring-4 focus-visible:ring-white/10";
+  "h-11 w-full rounded-full border border-white/[0.08] bg-white/[0.04] py-0 pr-4 pl-10 text-base text-white @lg:text-sm outline-none transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-zinc-600 hover:bg-white/[0.06] focus-visible:border-white/40 focus-visible:bg-white/[0.06] focus-visible:ring-4 focus-visible:ring-white/10";
 
+// Choto jaygay card ta ek line-er row: bame icon, majhe nam, dane button.
+// @lg theke boro card (upore preview, niche nam).
+// content-visibility: screen-er bairer card browser paint kore na, tai scroll halka thake.
 const cardClass =
-  "flex flex-col rounded-3xl border border-white/[0.08] bg-white/[0.03] p-4 transition-colors hover:border-white/15 hover:bg-white/[0.05]";
+  "grid grid-cols-[3.5rem_minmax(0,1fr)_auto] content-start items-center gap-x-3 overflow-hidden rounded-3xl border border-white/[0.08] bg-white/[0.03] p-2 [contain-intrinsic-size:auto_4.625rem] [content-visibility:auto] hover:border-white/[0.13] hover:bg-white/[0.04] @lg:grid-cols-[minmax(0,1fr)_auto] @lg:gap-x-2 @lg:p-1.5 @lg:[contain-intrinsic-size:auto_12rem]";
 
-const iconButton = `inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/6 text-zinc-300 transition-colors hover:bg-white/12 hover:text-white ${focusRing}`;
+const iconButton = `inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/10 hover:text-white @lg:size-9 ${focusRing}`;
 
-const openButton = `inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-white/8 px-3 text-[13px] font-medium text-white transition-colors hover:bg-white/14 ${focusRing}`;
+// Card gulo ar upload row er grid. Container width dhore column: boro screen-e 4 ta.
+const gridClass = "grid gap-3 @lg:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4";
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -65,88 +77,30 @@ function fileKind(contentType: string): "pdf" | "image" | "other" {
   return "other";
 }
 
-const KIND_BADGE = {
-  pdf: {
-    label: "PDF",
-    className: "border-rose-400/25 bg-rose-400/10 text-rose-300",
-  },
-  image: {
-    label: "IMG",
-    className: "border-[#8EC5F7]/25 bg-[#8EC5F7]/10 text-[#8EC5F7]",
-  },
-  other: {
-    label: "FILE",
-    className: "border-white/15 bg-white/8 text-zinc-300",
-  },
+const KINDS = {
+  pdf: { label: "PDF", icon: FileText, tone: "text-rose-300" },
+  image: { label: "Image", icon: Picture, tone: "text-[#8EC5F7]" },
+  other: { label: "File", icon: FileText, tone: "text-zinc-300" },
 } as const;
-
-// XMLHttpRequest use kori, karon fetch diye upload progress (koto % holo) paoa jay na.
-function uploadWithProgress(
-  file: File,
-  onProgress: (percent: number) => void,
-): Promise<DocumentItem> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/docs");
-
-    xhr.upload.addEventListener("progress", (event) => {
-      if (!event.lengthComputable) return;
-      onProgress(Math.round((event.loaded / event.total) * 100));
-    });
-
-    xhr.addEventListener("load", () => {
-      let data: UploadDocumentResponse | null = null;
-      try {
-        data = JSON.parse(xhr.responseText) as UploadDocumentResponse;
-      } catch {
-        // API 500 hole JSON na-o thakte pare
-      }
-
-      if (xhr.status >= 200 && xhr.status < 300 && data?.document) {
-        resolve(data.document);
-        return;
-      }
-
-      if (xhr.status === 401) {
-        reject(new Error("Session expired. Please log in again."));
-        return;
-      }
-
-      reject(new Error(data?.error ?? "Upload failed"));
-    });
-
-    xhr.addEventListener("error", () =>
-      reject(new Error("Network error. Please try again.")),
-    );
-    xhr.addEventListener("abort", () => reject(new Error("Upload cancelled")));
-
-    const form = new FormData();
-    form.append("file", file);
-    xhr.send(form);
-  });
-}
 
 type UploadTask = {
   key: string;
   name: string;
+  size: number;
   progress: number;
   error?: string;
 };
-
-type TypeFilter = "all" | "pdf" | "image" | "other";
 
 /* ------------------------------------------------------------------ */
 /* Main component                                                      */
 /* ------------------------------------------------------------------ */
 
-export function DocsView({
-  initialDocuments,
-}: {
-  initialDocuments: DocumentItem[];
-}) {
-  const [documents, setDocuments] = useState(initialDocuments);
+export function DocsView({ initialPage }: { initialPage: DocumentPage }) {
+  // Database theke asha data: document list, mot shonkha, tab-er shonkha
+  const [page, setPage] = useState(initialPage);
   const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [typeFilter, setTypeFilter] = useState<DocumentTypeFilter>("all");
+  const [isLoading, setIsLoading] = useState(false);
 
   const [tasks, setTasks] = useState<UploadTask[]>([]);
   const [isDragging, setIsDragging] = useState(false);
@@ -155,33 +109,75 @@ export function DocsView({
   const [isDeleting, setIsDeleting] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Ekhon ki search/filter cholche. Upload shesh hote deri holeo thik ta pawa jay.
+  const filtersRef = useRef<DocumentFilters>({ search: "", type: "all" });
+  const searchTimer = useRef<number | undefined>(undefined);
+  const latestRequest = useRef(0);
+  // Screen e ekhon je list ta ache seta kon search/filter er
+  const shownFiltersRef = useRef<DocumentFilters>({ search: "", type: "all" });
 
+  const { documents, total, counts } = page;
+  const hasMore = documents.length < total;
   const isUploading = tasks.some((task) => !task.error);
 
-  /* ---------------------------- filtering ---------------------------- */
+  /* ------------------------- loading from DB ------------------------- */
 
-  const filteredDocuments = useMemo(() => {
-    const query = search.trim().toLowerCase();
+  // skip = 0 hole notun list. skip > 0 hole ager list-er niche jog hoy (Load more).
+  // keepLoaded: upload-er por. Notun file upore ashe, Load more diye anagulo-o thake.
+  async function loadDocuments(skip = 0, keepLoaded = false) {
+    window.clearTimeout(searchTimer.current);
+    const requestNumber = ++latestRequest.current;
+    setIsLoading(true);
+    const filters = { ...filtersRef.current };
 
-    return documents.filter((document) => {
-      const matchesQuery =
-        !query || document.fileName.toLowerCase().includes(query);
-      const matchesType =
-        typeFilter === "all" || fileKind(document.contentType) === typeFilter;
+    try {
+      const next = await getDocumentsAction(filters, skip);
 
-      return matchesQuery && matchesType;
-    });
-  }, [documents, search, typeFilter]);
+      // Ei fakey notun request gele purono uttor ta fele dei
+      if (requestNumber !== latestRequest.current) return;
 
-  const counts = useMemo(() => {
-    const base = { all: documents.length, pdf: 0, image: 0, other: 0 };
+      // Majhe search/filter bodlale purono card rakha jabe na
+      const sameList =
+        filters.search === shownFiltersRef.current.search &&
+        filters.type === shownFiltersRef.current.type;
+      shownFiltersRef.current = filters;
 
-    for (const document of documents) {
-      base[fileKind(document.contentType)] += 1;
+      setPage((previous) => {
+        if (skip > 0) {
+          return { ...next, documents: [...previous.documents, ...next.documents] };
+        }
+        if (!keepLoaded || !sameList) return next;
+
+        // Prothom page notun kore, tar niche age load kora baki gulo
+        const freshIds = new Set(next.documents.map((item) => item.id));
+        const older = previous.documents.filter((item) => !freshIds.has(item.id));
+        return { ...next, documents: [...next.documents, ...older] };
+      });
+    } catch {
+      if (requestNumber === latestRequest.current) {
+        errorToast("Could not load documents");
+      }
+    } finally {
+      if (requestNumber === latestRequest.current) setIsLoading(false);
     }
+  }
 
-    return base;
-  }, [documents]);
+  // Protita okkhor-e database-e na giye, type kora thamle 300ms por khuji
+  function handleSearch(value: string) {
+    setSearch(value);
+    filtersRef.current.search = value.trim();
+    latestRequest.current += 1; // purono search-er uttor r lagbe na
+    setIsLoading(true);
+
+    window.clearTimeout(searchTimer.current);
+    searchTimer.current = window.setTimeout(() => void loadDocuments(), 300);
+  }
+
+  function handleTypeFilter(type: DocumentTypeFilter) {
+    setTypeFilter(type);
+    filtersRef.current.type = type;
+    void loadDocuments();
+  }
 
   /* ---------------------------- uploading ---------------------------- */
 
@@ -211,10 +207,10 @@ export function DocsView({
         continue;
       }
 
-      const key = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const key = crypto.randomUUID();
       setTasks((previous) => [
         ...previous,
-        { key, name: file.name, progress: 0 },
+        { key, name: file.name, size: file.size, progress: 0 },
       ]);
 
       try {
@@ -222,7 +218,8 @@ export function DocsView({
           updateTask(key, { progress: percent }),
         );
 
-        setDocuments((previous) => [document, ...previous]);
+        // Notun file ta list-e dekhate database theke abar ani
+        await loadDocuments(0, true);
         setTasks((previous) => previous.filter((task) => task.key !== key));
         successToast(`${document.fileName} uploaded`);
       } catch (error) {
@@ -239,17 +236,29 @@ export function DocsView({
     setIsDeleting(true);
 
     try {
-      const response = await fetch(`/api/docs/${deleteTarget.id}`, {
-        method: "DELETE",
-      });
+      const result = await deleteDocumentAction(deleteTarget.id);
 
-      if (!response.ok && response.status !== 404) {
+      // "not found" mane age-i delete hoye geche
+      if (!result.success && result.error !== "Document not found") {
         throw new Error("Delete failed");
       }
 
-      setDocuments((previous) =>
-        previous.filter((document) => document.id !== deleteTarget.id),
-      );
+      // Screen theke soriye shonkha gulo ek komai
+      const kind = fileKind(deleteTarget.contentType);
+      const remaining = documents.filter((item) => item.id !== deleteTarget.id);
+
+      setPage((previous) => ({
+        documents: previous.documents.filter((item) => item.id !== deleteTarget.id),
+        total: previous.total - 1,
+        counts: {
+          ...previous.counts,
+          all: previous.counts.all - 1,
+          [kind]: previous.counts[kind] - 1,
+        },
+      }));
+
+      // Screen khali kintu database-e aro ache, tahole abar ani
+      if (remaining.length === 0 && total > 1) void loadDocuments();
       setDeleteTarget(null);
       successToast("Document deleted");
     } catch {
@@ -261,7 +270,7 @@ export function DocsView({
 
   /* ------------------------------ render ------------------------------ */
 
-  const filterTabs: { key: TypeFilter; label: string }[] = [
+  const filterTabs: { key: DocumentTypeFilter; label: string }[] = [
     { key: "all", label: "All" },
     { key: "pdf", label: "PDFs" },
     { key: "image", label: "Images" },
@@ -293,8 +302,8 @@ export function DocsView({
             <input
               type="search"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search documents"
+              onChange={(event) => handleSearch(event.target.value)}
+              placeholder="Search files"
               aria-label="Search documents"
               className={searchClass}
             />
@@ -317,101 +326,148 @@ export function DocsView({
       </PageHeader>
 
       {/* Filter bar */}
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-white/6 px-4 py-3 sm:px-6">
-        {filterTabs.map((tab) => {
-          const active = typeFilter === tab.key;
+      <div className="flex items-center justify-between gap-3 border-t border-white/6 px-4 py-3 sm:px-6">
+        <div
+          role="group"
+          aria-label="Filter by file type"
+          className="flex w-full gap-1 overflow-x-auto rounded-full border border-white/[0.08] bg-[#141414] p-1 [scrollbar-width:none] @lg:w-auto"
+        >
+          {filterTabs.map((tab) => {
+            const active = typeFilter === tab.key;
 
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setTypeFilter(tab.key)}
-              aria-pressed={active}
-              className={`h-8 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors ${focusRing} ${
-                active
-                  ? "bg-white/12 text-white"
-                  : "text-zinc-500 hover:bg-white/6 hover:text-zinc-200"
-              }`}
-            >
-              {tab.label}
-              <span className="ml-1.5 text-[11px] text-zinc-500">
-                {counts[tab.key]}
-              </span>
-            </button>
-          );
-        })}
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => handleTypeFilter(tab.key)}
+                aria-pressed={active}
+                className={`relative flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full px-2 text-[13px] font-medium transition-colors @lg:h-9 @lg:flex-none @lg:px-4 ${focusRing} ${
+                  active ? "text-[#141414]" : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="docs-filter-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                    className="absolute inset-0 rounded-full bg-white"
+                  />
+                )}
+                <span className="relative flex items-center gap-1.5">
+                  {tab.label}
+                  <span
+                    className={`text-[11px] tabular-nums ${active ? "text-black/45" : "text-zinc-600"}`}
+                  >
+                    {counts[tab.key]}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-        <span className="ml-auto hidden text-[11px] text-zinc-600 sm:block">
+        <span className="hidden shrink-0 text-[11px] text-zinc-600 @2xl:block">
           Max {MAX_DOCUMENT_SIZE_LABEL} per file
         </span>
       </div>
 
       {/* File list */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-6 sm:px-6 [scrollbar-color:rgb(255_255_255/0.15)_transparent] [scrollbar-width:thin]">
+      <div className="min-h-0 flex-1 bg-[#1C1C1C] px-4 pt-4 pb-6 sm:px-6 md:[@media(min-height:40rem)]:overflow-y-auto [scrollbar-color:rgb(255_255_255/0.15)_transparent] [scrollbar-width:thin]">
         {tasks.length > 0 && (
           <ul className="mb-4 flex flex-col gap-2" aria-label="Uploads in progress">
             {tasks.map((task) => (
               <li
                 key={task.key}
-                className="rounded-2xl border border-white/8 bg-white/3 px-3.5 py-2.5"
+                className="flex items-center gap-3.5 rounded-2xl border border-white/8 bg-white/3 p-3 pr-4"
               >
-                <div className="flex items-center gap-3">
-                  <FileText className="h-4 w-4 shrink-0 text-zinc-500" />
-                  <span className="min-w-0 flex-1 truncate text-xs text-zinc-300">
-                    {task.name}
-                  </span>
+                <span
+                  className={`grid size-11 shrink-0 place-items-center rounded-xl bg-white/6 ${task.error ? "text-rose-300" : "text-white"}`}
+                >
+                  <CloudArrowUpIn className="h-5 w-5" />
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="truncate text-[13px] font-medium text-white">
+                      {task.name}
+                    </span>
+                    {!task.error && (
+                      <span className="text-[13px] font-semibold tabular-nums text-white">
+                        {task.progress}%
+                      </span>
+                    )}
+                  </div>
 
                   {task.error ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setTasks((previous) =>
-                          previous.filter((item) => item.key !== task.key),
-                        )
-                      }
-                      aria-label={`Dismiss ${task.name}`}
-                      className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-white/10 hover:text-white"
-                    >
-                      <Xmark className="h-3.5 w-3.5" />
-                    </button>
+                    <p className="mt-1 text-xs text-rose-300">{task.error}</p>
                   ) : (
-                    <span className="text-[11px] tabular-nums text-zinc-500">
-                      {task.progress}%
-                    </span>
+                    <>
+                      <div
+                        role="progressbar"
+                        aria-label={`Uploading ${task.name}`}
+                        aria-valuenow={task.progress}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        className="mt-2 h-2 overflow-hidden rounded-full bg-white/8"
+                      >
+                        <div
+                          className="relative h-full overflow-hidden rounded-full bg-linear-to-r from-white/45 to-white transition-[width] duration-300 ease-out"
+                          style={{ width: `${task.progress}%` }}
+                        >
+                          <motion.span
+                            aria-hidden="true"
+                            className="absolute inset-y-0 w-16 bg-linear-to-r from-transparent via-white to-transparent"
+                            initial={{ left: "-4rem" }}
+                            animate={{ left: "100%" }}
+                            transition={{ duration: 1.1, repeat: Infinity, ease: "linear" }}
+                          />
+                        </div>
+                      </div>
+                      <p className="mt-1.5 text-[11px] tabular-nums text-zinc-500">
+                        {task.progress < 100
+                          ? `${formatSize((task.size * task.progress) / 100)} of ${formatSize(task.size)}`
+                          : "Saving…"}
+                      </p>
+                    </>
                   )}
                 </div>
 
-                {task.error ? (
-                  <p className="mt-1 pl-7 text-[11px] text-rose-300">{task.error}</p>
-                ) : (
-                  <div className="mt-2 ml-7 h-1 overflow-hidden rounded-full bg-white/8">
-                    <div
-                      className="h-full rounded-full bg-white transition-[width] duration-200"
-                      style={{ width: `${task.progress}%` }}
-                    />
-                  </div>
+                {task.error && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTasks((previous) =>
+                        previous.filter((item) => item.key !== task.key),
+                      )
+                    }
+                    aria-label={`Dismiss ${task.name}`}
+                    className={iconButton}
+                  >
+                    <Xmark className="h-4 w-4" />
+                  </button>
                 )}
               </li>
             ))}
           </ul>
         )}
 
-        {filteredDocuments.length === 0 ? (
+        {documents.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <span className="grid size-14 place-items-center rounded-2xl bg-white/6 text-zinc-500">
               <FolderOpen className="h-7 w-7" />
             </span>
             <p className="mt-4 text-sm font-medium text-white">
-              {documents.length === 0
-                ? "No documents yet"
-                : "No documents match your search"}
+              {isLoading
+                ? "Loading…"
+                : counts.all === 0
+                  ? "No documents yet"
+                  : "No documents match your search"}
             </p>
             <p className="mt-1 max-w-sm text-sm text-pretty text-zinc-500">
-              {documents.length === 0
+              {counts.all === 0
                 ? `Upload your important files here. Only you can open them. Files up to ${MAX_DOCUMENT_SIZE_LABEL}.`
                 : "Try a different name or filter."}
             </p>
-            {documents.length === 0 && (
+            {counts.all === 0 && (
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -424,45 +480,55 @@ export function DocsView({
             )}
           </div>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {filteredDocuments.map((document) => {
-              const kind = fileKind(document.contentType);
-              const badge = KIND_BADGE[kind];
+          <>
+          <ul
+            aria-busy={isLoading}
+            className={`${gridClass} transition-opacity ${isLoading ? "opacity-60" : ""}`}
+          >
+            {documents.map((document) => {
+              const kind = KINDS[fileKind(document.contentType)];
+              const Icon = kind.icon;
 
               return (
                 <li key={document.id} className={cardClass}>
-                  <div className="flex items-start gap-3">
-                    <span
-                      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-[10px] font-semibold tracking-wide ${badge.className}`}
-                    >
-                      {badge.label}
+                  {/* Preview area: puro ta click korle file khule */}
+                  <a
+                    href={`/api/docs/${document.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Open ${document.fileName}`}
+                    className={`relative row-span-2 flex size-14 items-center justify-center overflow-hidden rounded-[18px] bg-[#141414] @lg:col-span-2 @lg:row-span-1 @lg:h-28 @lg:w-auto @lg:items-end ${focusRing}`}
+                  >
+                    <Icon className={`h-5 w-5 @lg:hidden ${kind.tone}`} />
+                    {/* Kagojer pata, niche theke uki dey */}
+                    <span className="hidden h-[88px] w-[72px] translate-y-2 flex-col gap-1.5 rounded-t-xl border border-b-0 border-white/10 bg-[#232323] p-2.5 @lg:flex">
+                      <Icon className={`h-5 w-5 ${kind.tone}`} />
+                      <span className="mt-1 h-1 w-full rounded-full bg-white/10" />
+                      <span className="h-1 w-4/5 rounded-full bg-white/10" />
+                      <span className="h-1 w-3/5 rounded-full bg-white/10" />
                     </span>
-
-                    <div className="min-w-0 flex-1">
-                      <p
-                        title={document.fileName}
-                        className="truncate text-sm font-medium text-white"
-                      >
-                        {document.fileName}
-                      </p>
-                      <p className="mt-1 truncate text-xs text-zinc-500">
-                        {formatSize(document.size)} ·{" "}
-                        {formatDate(document.uploadedAt)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex items-center gap-2">
-                    <a
-                      href={`/api/docs/${document.id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={openButton}
+                    <span
+                      className={`absolute top-2.5 left-2.5 hidden rounded-full bg-white/6 px-2 py-0.5 text-[10px] font-semibold @lg:block ${kind.tone}`}
                     >
-                      <Eye className="h-4 w-4" />
-                      Open
-                    </a>
+                      {kind.label}
+                    </span>
+                  </a>
 
+                  <a
+                    href={`/api/docs/${document.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={document.fileName}
+                    className={`line-clamp-2 min-w-0 self-end wrap-anywhere text-sm font-medium text-white @lg:line-clamp-1 @lg:col-span-2 @lg:mt-3 @lg:px-2.5 ${focusRing}`}
+                  >
+                    {document.fileName}
+                  </a>
+
+                  <p className="min-w-0 self-start truncate text-xs text-zinc-500 @lg:self-center @lg:pl-2.5">
+                    {formatSize(document.size)} · {formatDate(document.uploadedAt)}
+                  </p>
+
+                  <div className="col-start-3 row-span-2 row-start-1 flex @lg:col-start-2 @lg:row-span-1 @lg:row-start-3">
                     <a
                       href={`/api/docs/${document.id}?download=1`}
                       aria-label={`Download ${document.fileName}`}
@@ -486,6 +552,25 @@ export function DocsView({
               );
             })}
           </ul>
+
+          {/* 16 tar beshi document thakle Load more dekhay */}
+          {hasMore && (
+            <div className="mt-5 flex flex-col items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void loadDocuments(documents.length)}
+                disabled={isLoading}
+                className={`inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-6 @lg:h-10 @lg:w-auto text-[13px] font-semibold text-[#141414] transition-colors hover:bg-zinc-200 disabled:cursor-wait disabled:opacity-60 ${focusRing}`}
+              >
+                {isLoading && <Spinner />}
+                Load more
+              </button>
+              <p className="text-[11px] tabular-nums text-zinc-600">
+                Showing {documents.length} of {total}
+              </p>
+            </div>
+          )}
+          </>
         )}
       </div>
 

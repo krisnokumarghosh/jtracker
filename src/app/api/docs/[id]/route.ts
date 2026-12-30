@@ -109,5 +109,5 @@ export async function DELETE(_req: NextRequest, { params }: Context) {
 
   await deleteDocumentRecord(user.id, id);
 
-  return new NextResponse(null, { status: 204 });
+  return NextResponse.json({ success: true });
 }

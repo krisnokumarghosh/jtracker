@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { DocsView } from "@/components/dashboard/DocsView";
 import { getUserSession } from "@/lib/core/session";
-import { listDocuments } from "@/lib/db/documents";
+import { getDocuments } from "@/lib/api/document";
 
 export const metadata = {
   title: "Docs | JTracker",
@@ -16,15 +16,16 @@ export default async function DocsPage() {
     redirect("/login");
   }
 
+  // Prothom 16 ta document. Baki gulo "Load more", search ar filter e ashe.
   // Shudhu ei user-er document. Blob URL client-e jay na.
-  const documents = await listDocuments(user.id);
+  const firstPage = await getDocuments();
 
-  // Phone-e outer card-er shape ar margin ager motoi thake, shudhu height ta
-  // screen-er available jayga bhore (bottom nav-er upore porjonto).
+  // Phone-e puro page scroll kore (panel-er bhitore alada scroll nei), tai smooth lage.
+  // Boro screen-e panel-er height fixed, shudhu card gulo scroll kore.
   return (
-    <div className="flex h-dvh flex-col px-4 pt-6 pb-[calc(4.75rem+env(safe-area-inset-bottom))] sm:px-6 md:block md:h-auto md:py-3 lg:px-8">
-      <div className="@container flex min-h-0 flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#1C1C1C] max-md:flex-1 md:[@media(min-height:40rem)]:h-[calc(100dvh-1.5rem)]">
-        <DocsView initialDocuments={documents} />
+    <div className="px-4 pt-6 pb-24 sm:px-6 md:py-3 lg:px-8">
+      <div className="@container flex flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#1C1C1C] md:[@media(min-height:40rem)]:h-[calc(100dvh-1.5rem)]">
+        <DocsView initialPage={firstPage} />
       </div>
     </div>
   );

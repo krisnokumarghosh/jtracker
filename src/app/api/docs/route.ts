@@ -1,5 +1,5 @@
 // File: src/app/api/docs/route.ts
-// GET  /api/docs  -> nijer document-er list
+// GET  /api/docs?search=cv&type=pdf&skip=16 -> nijer document-er ek page
 // POST /api/docs  -> multipart/form-data ("file") upload
 import { del, put } from "@vercel/blob";
 import { NextRequest, NextResponse } from "next/server";
@@ -21,14 +21,24 @@ export const dynamic = "force-dynamic";
 /* ------------------------------------------------------------------ */
 /* GET /api/docs                                                       */
 /* ------------------------------------------------------------------ */
-export async function GET() {
+export async function GET(req: NextRequest) {
   const user = await getUserSession();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const documents = await listDocuments(user.id);
-  return NextResponse.json({ success: true, documents });
+  // URL theke search, filter ar skip pori. Ulta-palta value ashle default.
+  const params = req.nextUrl.searchParams;
+  const type = params.get("type");
+  const skip = Number(params.get("skip"));
+
+  const page = await listDocuments(user.id, {
+    search: (params.get("search") ?? "").slice(0, 100),
+    type: type === "pdf" || type === "image" || type === "other" ? type : "all",
+    skip: Number.isInteger(skip) && skip > 0 ? skip : 0,
+  });
+
+  return NextResponse.json(page);
 }
 
 /* ------------------------------------------------------------------ */
